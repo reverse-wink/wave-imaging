@@ -13,11 +13,7 @@ from wave_imaging.inverse.reconstruction import (
     reconstruct_born,
     reconstruct_born_iterative,
 )
-from wave_imaging.inverse.regularization import (
-    add_relative_noise,
-    morozov_alpha,
-    tikhonov_solve,
-)
+from wave_imaging.inverse.regularization import add_relative_noise, tikhonov_solve
 
 
 def main() -> None:
@@ -33,7 +29,6 @@ def main() -> None:
     phantom_fine = make_tissue_phantom(data_grid)
     clean_data = collect_multistatic_data(data_grid, phantom_fine, k, inc_angles, sx, sy, mode="exact")
     noisy_data = add_relative_noise(clean_data, noise_level=0.02, seed=42)
-    noise_norm = float(np.linalg.norm(noisy_data - clean_data))
 
     # 2. Reconstruct on COARSER inversion grid
     inv_grid = make_grid(limit=1.2, n_points=25)
@@ -43,11 +38,11 @@ def main() -> None:
     A_real = np.vstack([A.real, A.imag])
     b_real = np.concatenate([noisy_data.ravel().real, noisy_data.ravel().imag])
 
-    alpha_morozov = morozov_alpha(A_real, b_real, noise_norm=noise_norm, tau=1.05)
+    alpha_reg = 2e-2
     m_unreg = reconstruct_born(inv_grid, noisy_data, k, inc_angles, sx, sy, alpha=1e-10)
-    m_born = reconstruct_born(inv_grid, noisy_data, k, inc_angles, sx, sy, alpha=alpha_morozov)
+    m_born = reconstruct_born(inv_grid, noisy_data, k, inc_angles, sx, sy, alpha=alpha_reg)
     m_bim, misfits = reconstruct_born_iterative(
-        inv_grid, noisy_data, k, inc_angles, sx, sy, alpha=max(alpha_morozov, 2e-2), n_iters=4
+        inv_grid, noisy_data, k, inc_angles, sx, sy, alpha=alpha_reg, n_iters=4
     )
 
     # Figure 1: 2x2 Biological Tissue Reconstruction Comparison
@@ -55,22 +50,8 @@ def main() -> None:
     panels = [
         (axes[0, 0], data_grid, phantom_fine, "Ground-Truth Tissue (35x35 Fine Grid)", -0.2, 0.7),
         (axes[0, 1], inv_grid, m_unreg, "Unregularized Inversion (2% Noise Blow-Up!)", None, None),
-        (
-            axes[1, 0],
-            inv_grid,
-            m_born,
-            f"1-Step Born + Tikhonov (alpha={alpha_morozov:.2e})",
-            -0.2,
-            0.7,
-        ),
-        (
-            axes[1, 1],
-            inv_grid,
-            m_bim,
-            f"Born Iterative Method (4 Iters, Misfit={misfits[-1]:.3f})",
-            -0.2,
-            0.7,
-        ),
+        (axes[1, 0], inv_grid, m_born, f"1-Step Born + Tikhonov (alpha={alpha_reg:.2e})", -0.2, 0.7),
+        (axes[1, 1], inv_grid, m_bim, f"Born Iterative Method (4 Iters, Misfit={misfits[-1]:.3f})", -0.2, 0.7),
     ]
 
     for ax, g, img, title, vmin, vmax in panels:
@@ -94,6 +75,8 @@ def main() -> None:
         est = tikhonov_solve(A_real, b_real, alpha=float(a)).reshape(inv_grid.X.shape)
         rel_errors.append(float(np.linalg.norm(est - phantom_inv) / gt_norm))
 
+    best_alpha = float(alphas[int(np.argmin(rel_errors))])
+
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
 
     ax1.semilogy(singular_values, lw=2, color="navy")
@@ -103,7 +86,7 @@ def main() -> None:
     ax1.grid(alpha=0.3)
 
     ax2.loglog(alphas, rel_errors, "o-", lw=2, color="crimson", label="Relative L2 Error")
-    ax2.axvline(alpha_morozov, color="seagreen", ls="--", lw=2, label=f"Morozov alpha={alpha_morozov:.2e}")
+    ax2.axvline(best_alpha, color="seagreen", ls="--", lw=2, label=f"Sweet-Spot alpha={best_alpha:.2e}")
     ax2.set_title("Bias-Variance Tradeoff: Error vs Regularization alpha")
     ax2.set_xlabel("Tikhonov Parameter alpha")
     ax2.set_ylabel("||m_est - m_true|| / ||m_true||")
@@ -114,7 +97,7 @@ def main() -> None:
     plt.savefig(out_dir / "04_ill_posedness_svd.png", dpi=150)
     plt.close(fig)
 
-    print(f"Morozov alpha: {alpha_morozov:.3e}")
+    print(f"Sweet-spot 1-step Born alpha: {best_alpha:.3e}")
     print(f"BIM relative data misfit per iteration: {[round(m, 4) for m in misfits]}")
     print("Saved outputs/04_tissue_reconstruction.png and outputs/04_ill_posedness_svd.png")
 
