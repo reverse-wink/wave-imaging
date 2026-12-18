@@ -16,7 +16,7 @@ from wave_imaging.inverse.ugp_diagnostics import (
 )
 
 
-def make_synthetic_operator(n_sensors: int = 32, n_pixels: int = 64, seed: int = 42) -> tuple[np.ndarray, np.ndarray]:
+def make_synthetic_operator(n_sensors: int = 32, n_pixels: int = 256) -> tuple[np.ndarray, np.ndarray]:
     angles = np.linspace(0.0, 2.0 * np.pi, n_sensors, endpoint=False)
     grid_1d = np.linspace(-1.0, 1.0, int(np.sqrt(n_pixels)))
     gx, gy = np.meshgrid(grid_1d, grid_1d)
@@ -54,9 +54,10 @@ def main() -> None:
     out_dir = Path("reports/ugp")
     out_dir.mkdir(parents=True, exist_ok=True)
 
-    forward_op, truth = make_synthetic_operator(n_sensors=32, n_pixels=256, seed=42)
+    forward_op, truth = make_synthetic_operator(n_sensors=32, n_pixels=256)
     clean_data = forward_op @ truth.astype(np.complex128)
-    alphas = np.logspace(-5, -1, 25)
+    op_scale = float(np.linalg.norm(forward_op, ord=2) ** 2)
+    alphas = op_scale * np.logspace(-9, -1, 40)
     noise_levels = [0.005, 0.02, 0.05]
 
     rows: list[dict[str, object]] = []
@@ -95,26 +96,28 @@ def main() -> None:
             "runtime_s": dt_lcur,
         })
 
+        alpha_tv = min(mor.alpha, lcur.alpha)
         t0 = time.perf_counter()
-        m_tv = solve_irls_tv_proxy(forward_op, noisy_data, alpha=mor.alpha, n_iters=6)
+        m_tv = solve_irls_tv_proxy(forward_op, noisy_data, alpha=alpha_tv, n_iters=6)
         dt_tv = time.perf_counter() - t0
         rows.append({
             "noise_frac": snr_frac,
             "method": "irls_tv_proxy",
-            "alpha": mor.alpha,
+            "alpha": alpha_tv,
             "rel_l2": relative_l2_error(m_tv.real, truth),
             "iou": support_iou(m_tv.real, truth),
             "misfit": float(np.linalg.norm(forward_op @ m_tv - noisy_data)),
             "runtime_s": dt_tv,
         })
 
+        alpha_fh = mor.alpha
         t0 = time.perf_counter()
-        m_fh = run_frequency_hopping_bim([0.6, 0.85, 1.0], forward_op, noisy_data, alpha=mor.alpha)
+        m_fh = run_frequency_hopping_bim([0.6, 0.85, 1.0], forward_op, noisy_data, alpha=alpha_fh)
         dt_fh = time.perf_counter() - t0
         rows.append({
             "noise_frac": snr_frac,
             "method": "freq_hopping_bim",
-            "alpha": mor.alpha,
+            "alpha": alpha_fh,
             "rel_l2": relative_l2_error(m_fh.real, truth),
             "iou": support_iou(m_fh.real, truth),
             "misfit": float(np.linalg.norm(forward_op @ m_fh - noisy_data)),

@@ -19,9 +19,13 @@ def relative_l2_error(estimate: np.ndarray, truth: np.ndarray) -> float:
     return float(np.linalg.norm(estimate - truth) / denom)
 
 
-def support_iou(estimate: np.ndarray, truth: np.ndarray, threshold: float = 0.25) -> float:
-    est_mask = np.abs(estimate) >= threshold
-    tru_mask = np.abs(truth) >= threshold
+def support_iou(estimate: np.ndarray, truth: np.ndarray, threshold_frac: float = 0.25) -> float:
+    truth_scale = float(np.max(np.abs(truth)))
+    est_scale = float(np.max(np.abs(estimate)))
+    if truth_scale == 0.0:
+        return 1.0 if est_scale == 0.0 else 0.0
+    est_mask = np.abs(estimate) >= threshold_frac * est_scale
+    tru_mask = np.abs(truth) >= threshold_frac * truth_scale
     union = np.logical_or(est_mask, tru_mask).sum()
     if union == 0:
         return 1.0
@@ -64,10 +68,9 @@ def select_alpha_morozov(
         sol = float(np.linalg.norm(m))
         candidates.append(RegularizationChoice("morozov", float(alpha), res, sol))
 
-    feasible = [c for c in candidates if c.residual_norm >= target]
-    if feasible:
-        return max(feasible, key=lambda c: c.alpha)
-    return min(candidates, key=lambda c: abs(c.residual_norm - target))
+    # Pick the candidate whose residual sits closest to the discrepancy target
+    best = min(candidates, key=lambda c: abs(c.residual_norm - target))
+    return RegularizationChoice("morozov", best.alpha, best.residual_norm, best.solution_norm)
 
 
 def select_alpha_l_curve(
