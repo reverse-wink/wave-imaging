@@ -62,7 +62,7 @@ def linear_sampling_map(
     F = (2.0 * np.pi / n_angles) * far_field_matrix
     U, s, _ = np.linalg.svd(F, full_matrices=False)
 
-    reg_alpha = float((0.05 * s[0]) ** 2) if alpha is None else float(alpha)
+    reg_alpha = float((0.01 * s[0]) ** 2) if alpha is None else float(alpha)
     filters = s / (s**2 + reg_alpha)
 
     zx = grid.X.ravel()
