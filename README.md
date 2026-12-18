@@ -126,11 +126,11 @@ The incoming wave is disturbed by the obstacle. Part of the field is scattered, 
 The total field is:
 
 $$
-u = u^{\mathrm{inc}} + u^{\mathrm{sc}}
+u = u_{\mathrm{inc}} + u_{\mathrm{sc}}
 $$
 
-- $u^{\mathrm{inc}}$ is the **incident field** — the wave we send in.
-- $u^{\mathrm{sc}}$ is the **scattered field** — the part produced by the obstacle.
+- $u_{\mathrm{inc}}$ is the **incident field** — the wave we send in.
+- $u_{\mathrm{sc}}$ is the **scattered field** — the part produced by the obstacle.
 - $u$ is the **total field** — what we get when both are combined.
 
 We investigate two idealised boundary conditions.
@@ -241,7 +241,7 @@ A direct inversion can amplify noise and produce unstable images. We therefore n
 Instead of only trying to fit the measurements, we also penalise solutions that become excessively large. A common formulation is:
 
 $$
-m_\alpha = \underset{m}{\operatorname{argmin}}\;\left(\|Am-b\|_2^2 + \alpha\|m\|_2^2\right)
+J_\alpha(m)=\|Am-b\|_2^2+\alpha\|m\|_2^2
 $$
 
 What do the symbols mean?
@@ -252,7 +252,7 @@ What do the symbols mean?
 - $\alpha$ controls the strength of regularisation.
 - $\|\cdot\|_2$ denotes the Euclidean norm.
 
-The first term asks, **"Does my reconstruction explain the measurements?"** The second asks, **"Am I allowing the solution to become unnecessarily large?"** The parameter $\alpha$ balances the two.
+The reconstructed estimate $m_\alpha$ is a value of $m$ that minimises this objective. The first term measures agreement with the data; the second penalises an excessively large solution. The parameter $\alpha$ balances the two.
 
 ---
 
@@ -326,25 +326,21 @@ Qualitative identification of obstacle shape and location.
 
 # 📐 Under the hood
 
-The sections above explain the intuition. Here are the core mathematical relationships used to describe the problem.
+The story above gives the intuition. Here are the three mathematical relationships behind the forward and inverse problems. The equations are kept as ordinary Markdown math blocks so GitHub can render them correctly.
 
-<details>
-<summary><strong>1. Lippmann–Schwinger equation</strong></summary>
+### 1. Lippmann–Schwinger equation
 
 For an inhomogeneous region $D$, the forward problem is expressed as:
 
 $$
-u(x)=u^{\mathrm{inc}}(x)+k^2\int_D\Phi_k(x,y)m(y)u(y)\,dy
+u(x)=u_{\mathrm{inc}}(x)+k^2\int_D\Phi_k(x,y)\,m(y)\,u(y)\,\mathrm{d}y
 $$
 
 Here, $\Phi_k(x,y)$ is the two-dimensional Helmholtz Green's function, $m(y)$ is the acoustic contrast, and $u(y)$ is the total field inside the material.
 
-</details>
+### 2. Acoustic contrast
 
-<details>
-<summary><strong>2. Acoustic contrast</strong></summary>
-
-The contrast is defined as:
+The contrast describes how the local wave speed differs from the background wave speed:
 
 $$
 m(x)=\left(\frac{c_0}{c(x)}\right)^2-1
@@ -352,20 +348,21 @@ $$
 
 Here, $c_0$ is the background wave speed and $c(x)$ is the local wave speed.
 
-</details>
+### 3. Regularised inverse reconstruction
 
-<details>
-<summary><strong>3. Regularised inverse reconstruction</strong></summary>
-
-The Tikhonov-regularised estimate is:
+Tikhonov regularisation balances measurement fit against solution size. Its objective is:
 
 $$
-m_\alpha = \underset{m}{\operatorname{argmin}}\;\left(\|Am-b\|_2^2+\alpha\|m\|_2^2\right)
+J_\alpha(m)=\|Am-b\|_2^2+\alpha\|m\|_2^2
 $$
 
-The data-fitting and regularisation terms are balanced by $\alpha$.
+The reconstructed estimate $m_\alpha$ is a value of $m$ that minimises $J_\alpha(m)$.
 
-</details>
+- $m$ is the unknown contrast distribution.
+- $A$ is the forward measurement operator.
+- $b$ contains the measured data.
+- $\alpha$ controls the strength of regularisation.
+- $\|\cdot\|_2$ denotes the Euclidean norm.
 
 **Suggested reference:** Colton & Kress, *Inverse Acoustic and Electromagnetic Scattering Theory*.
 
