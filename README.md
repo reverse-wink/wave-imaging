@@ -1,238 +1,496 @@
-<div align="center">
+ <div align="center">
 
-# wave-imaging
+# 🌊 wave-imaging
 
-### 2D Acoustic Wave Scattering · Inverse Imaging · Scientific Computing
+### SEE WHAT WAVES REVEAL.
 
-<p>
-  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
-  <img src="https://img.shields.io/badge/NumPy-1.24%2B-013243?logo=numpy&logoColor=white" alt="NumPy">
-  <img src="https://img.shields.io/badge/SciPy-1.11%2B-8CAAE6?logo=scipy&logoColor=white" alt="SciPy">
-  <img src="https://img.shields.io/badge/Tests-pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest">
-</p>
+**A 2D acoustic wave scattering & inverse imaging simulator built with Python.**
 
-**A numerical laboratory for simulating acoustic scattering and reconstructing hidden 2D objects from synthetic wave measurements.**
+[![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![NumPy](https://img.shields.io/badge/NumPy-Scientific%20Computing-013243?style=for-the-badge&logo=numpy&logoColor=white)](https://numpy.org/)
+[![SciPy](https://img.shields.io/badge/SciPy-Numerical%20Methods-8CAAE6?style=for-the-badge&logo=scipy&logoColor=white)](https://scipy.org/)
+[![Matplotlib](https://img.shields.io/badge/Matplotlib-Visualization-11557C?style=for-the-badge&logo=plotly&logoColor=white)](https://matplotlib.org/)
+[![Tests](https://img.shields.io/badge/Testing-pytest-0A9EDC?style=for-the-badge&logo=pytest&logoColor=white)](https://pytest.org/)
 
-[Overview](#overview) · [Mathematical model](#mathematical-model) · [Methods](#computational-methods) · [Experiments](#experiments) · [Installation](#installation)
+<br>
+
+*What if we could send waves into an object, listen to the echoes, and reconstruct what is hidden inside?*
+
+**wave-imaging** turns that idea into a computational experiment.
+
+<br>
+
+[Explore the project](#-the-idea) · [See how it works](#-the-virtual-experiment) · [Explore the mathematics](#-behind-the-mathematics) · [Get started](#-getting-started)
 
 </div>
 
 ---
 
+> [!NOTE]
+> **For everyone:** You do not need to know inverse scattering to understand the idea behind this project. Start with the visual experiment below. The mathematics is available in a separate section later in this README.
+
 > [!IMPORTANT]
-> **This is a 2D numerical research/learning project, not a clinical ultrasound device.** It uses a scalar Helmholtz model and synthetic contrast phantoms. It does not process patient data, model a complete medical-ultrasound acquisition chain, or provide diagnostic results.
+> This is a **synthetic 2D scientific-computing simulator**, not a real medical ultrasound machine. It uses a scalar Helmholtz model and mathematically defined phantoms. It does not use patient data and is not intended for clinical diagnosis.
 
-## Overview
+# 🔭 The idea
 
-In an acoustic scattering problem, a wave illuminates an object and the object generates a scattered field. Sensors placed around the domain measure that field.
+Imagine standing outside a closed box.
 
-The **forward problem** asks:
+You cannot see what's inside, but you can send waves toward it and measure the echoes that return.
 
-> Given the object's properties, what scattered waves will the sensors measure?
+Different internal structures interact with the waves differently. Those interactions change the echoes.
 
-The **inverse problem** asks:
+Now imagine trying to work backwards:
 
-> Given the measured scattered waves, what can we infer about the hidden object?
+**Can we use those echoes to figure out what is inside the box?**
 
-`wave-imaging` implements both sides of this problem. It starts with analytically tractable circular obstacles, moves to a penetrable synthetic tissue phantom, and then studies image and shape reconstruction from noisy measurements.
+That's the central idea behind inverse wave scattering.
 
-The numerical framework is inspired by Colton and Kress, *Inverse Acoustic and Electromagnetic Scattering Theory*.
+This project explores two connected problems:
 
-### Project capabilities
+<div align="center">
 
-| Component | Implementation |
-|:--|:--|
-| Wave fields | Plane waves, 2D point sources, Helmholtz Green's function |
-| Reference obstacle | Fourier–Bessel (Mie-series) scattering by sound-soft and sound-hard circles |
-| Inhomogeneous medium | Discretized Lippmann–Schwinger equation with multiple scattering |
-| Weak-scattering model | First-order Born approximation |
-| Quantitative reconstruction | Tikhonov-regularized Born inversion and Born Iterative Method (BIM) |
-| Qualitative shape detection | Colton–Kirsch Linear Sampling Method (LSM) |
-| Numerical stability | SVD filtering, complex Gaussian noise, Morozov discrepancy principle |
-| Verification | Pytest checks for wave behavior, boundary conditions, conservation, reciprocity, and inverse methods |
+| 🌊 FORWARD PROBLEM | 🧩 INVERSE PROBLEM |
+|:---:|:---:|
+| I know the object. | I know the measurements. |
+| What waves will it scatter? | What object produced these waves? |
+| Simulate the echoes. | Reconstruct the hidden structure. |
 
-## The simulation pipeline
+</div>
 
-The repository separates synthetic data generation from reconstruction. That separation makes it possible to control the forward model, add noise to the measurements, and use a different grid for inversion.
+The project implements both sides of this experiment, from mathematically tractable circular obstacles to a more complicated synthetic tissue phantom.
+
+# 🧪 The virtual experiment
+
+Here is the complete journey:
 
 ```mermaid
 flowchart TD
-    A["Define a 2D contrast map m(x)"] --> B["Choose incident directions"]
-    B --> C["Solve the forward scattering problem"]
-    C --> D["Sample scattered field at receiver locations"]
-    D --> E["Add controlled measurement noise"]
-    E --> F["Build inverse problem"]
-    F --> G["Born + Tikhonov"]
+    A(["🧬 Create a virtual object"]) --> B(["🌊 Send acoustic waves"])
+    B --> C(["📡 Calculate scattered waves"])
+    C --> D(["📍 Record sensor measurements"])
+    D --> E(["〰️ Add measurement noise"])
+    E --> F{"Choose reconstruction method"}
+    F --> G["Born Reconstruction"]
     F --> H["Born Iterative Method"]
     F --> I["Linear Sampling Method"]
-    G --> J["Estimated contrast"]
+    G --> J(["🖼️ Reconstructed contrast"])
     H --> J
-    I --> K["Qualitative shape indicator"]
+    I --> K(["🎯 Estimated object shape"])
+    style A fill:#e0f2fe,stroke:#0284c7,color:#0c4a6e
+    style J fill:#dcfce7,stroke:#16a34a,color:#14532d
+    style K fill:#fef3c7,stroke:#d97706,color:#78350f
 ```
 
-## Mathematical model
+### How it works, in simple terms
 
-### 1. Background acoustic wave
+| Step | What happens |
+|:--:|:--|
+| **01** | We create an artificial 2D object with regions having different acoustic properties. |
+| **02** | We illuminate the object using waves travelling in different directions. |
+| **03** | We solve the wave-scattering problem to calculate the echoes. |
+| **04** | We place virtual sensors around the object and record the scattered field. |
+| **05** | We introduce controlled noise to imitate imperfect measurements. |
+| **06** | We use inverse-scattering algorithms to estimate the unknown object. |
 
-The implementation uses a time-harmonic, two-dimensional scalar acoustic field. In a homogeneous background, the total field satisfies the Helmholtz equation away from the scatterer:
+The interesting part is that the final step is not straightforward. Recovering an object from noisy wave measurements is an ill-posed mathematical problem.
 
-$$
-\left(\Delta + k^2\right)u(x)=0,
-\qquad x\notin\overline{D},
-$$
+That is exactly what makes this project interesting.
 
-where:
+# 🧡 Meet the synthetic phantom
 
-- $u$ is the complex acoustic field;
-- $k=\omega/c_0$ is the background wavenumber;
-- $\omega$ is angular frequency;
-- $c_0$ is the background wave speed;
-- $D$ is the region occupied by the scatterer.
+The project includes a virtual tissue-like object containing three different regions.
 
-The field is decomposed into incident and scattered components:
+| Structure | Contrast | Meaning in the experiment |
+|:--|--:|:--|
+| Elliptical region | `+0.20` | Background tissue-like region |
+| Circular inclusion | `+0.65` | Higher-contrast inclusion |
+| Circular inclusion | `−0.15` | Lower-contrast, fluid-like inclusion |
 
-$$
-u(x)=u^{\mathrm{inc}}(x)+u^{\mathrm{sc}}(x).
-$$
+The contrast values are dimensionless and defined synthetically in the code. They are not measured biological properties.
 
-For an incident plane wave travelling in direction $d=(\cos\alpha,\sin\alpha)$:
+The purpose is to create an asymmetric object with multiple structures, so that the reconstruction algorithms have something meaningful to discover.
 
-$$
+# 🎬 Explore the experiments
+
+The project is organised as five experiments. Each one introduces another part of the underlying physics or inverse problem.
+
+<details open>
+<summary><strong>01 · Wave propagation</strong></summary>
+
+### Start with the waves themselves.
+
+Before introducing an object, we need to understand the waves travelling through the domain.
+
+This experiment visualises:
+
+- Plane waves at different wavenumbers and directions.
+- A 2D point source.
+- The outgoing Helmholtz Green's function.
+- Time-harmonic wave snapshots and animations.
+
+**Run:**
+
+```bash
+python experiments/01_waves.py
+```
+
+**Generated visualisations:**
+
+- `01_wave_comparison.png`
+- `01_wave_motion.gif`
+
+</details>
+
+<details>
+<summary><strong>02 · Scattering by a circular obstacle</strong></summary>
+
+### What happens when a wave encounters an obstacle?
+
+We introduce a circular object and calculate the resulting scattered field using an analytical Fourier–Bessel series solution.
+
+The experiment compares:
+
+- Low-frequency and high-frequency scattering.
+- Sound-soft and sound-hard boundary conditions.
+- Total fields and scattered fields.
+- Angular far-field patterns.
+
+**Run:**
+
+```bash
+python experiments/02_circle_scattering.py
+```
+
+**Generated visualisations:**
+
+- `02_circle_scattering.png`
+- `02_circle_diffraction.gif`
+
+</details>
+
+<details>
+<summary><strong>03 · Scattering by a tissue-like object</strong></summary>
+
+### Move from a simple boundary to an inhomogeneous medium.
+
+A circular obstacle has a sharply defined boundary. A penetrable medium is more complicated because the wave interacts with the material throughout its interior.
+
+This experiment introduces:
+
+- The synthetic tissue phantom.
+- The full Lippmann–Schwinger forward solver.
+- Multiple scattering.
+- The first-order Born approximation.
+- Sensor measurements around the phantom.
+
+The experiment compares the full solution against the Born approximation to show what is lost when internal multiple scattering is ignored.
+
+**Run:**
+
+```bash
+python experiments/03_tissue_scattering.py
+```
+
+**Generated visualisations:**
+
+- `03_tissue_born_vs_exact.png`
+- `03_tissue_wave.gif`
+
+</details>
+
+<details>
+<summary><strong>04 · Inverse image reconstruction</strong></summary>
+
+### Can we recover the object from its echoes?
+
+This is where the inverse problem begins.
+
+We generate synthetic measurements from a known phantom and attempt to recover its contrast distribution.
+
+Three reconstructions are compared:
+
+1. **Unregularized inversion** — demonstrates how unstable inversion can amplify measurement noise.
+2. **One-step Born + Tikhonov** — uses a linear approximation with regularization.
+3. **Born Iterative Method** — repeatedly updates the estimated internal fields and contrast.
+
+The experiment deliberately uses different grids for generating measurements and reconstructing the object.
+
+**Experimental configuration:**
+
+| Parameter | Value |
+|:--|--:|
+| Wavenumber | `4.5` |
+| Incident directions | `16` |
+| Receiver locations | `32` |
+| Relative measurement noise | `2%` |
+| Forward grid | `35 × 35` |
+| Reconstruction grid | `25 × 25` |
+| BIM iterations | `4` |
+| Regularization parameter | `0.02` |
+
+**Run:**
+
+```bash
+python experiments/04_inverse_imaging.py
+```
+
+**Generated visualisations:**
+
+- `04_tissue_reconstruction.png`
+- `04_ill_posedness_svd.png`
+
+</details>
+
+<details>
+<summary><strong>05 · Linear Sampling Method</strong></summary>
+
+### Can we identify the shape without knowing the material?
+
+The Linear Sampling Method takes a different approach.
+
+Instead of directly recovering the material contrast, it constructs an indicator function that highlights the likely region occupied by a scatterer.
+
+The experiment tests this method on:
+
+- An off-centre sound-soft circular obstacle.
+- The asymmetric penetrable tissue phantom.
+- Far-field measurements containing `2%` noise.
+
+**Run:**
+
+```bash
+python experiments/05_linear_sampling.py
+```
+
+**Generated visualisation:**
+
+- `05_linear_sampling.png`
+
+</details>
+
+---
+
+# 🧠 What makes this project interesting?
+
+### 1. Analytical and numerical scattering
+
+The circular obstacle solver gives us a mathematically tractable reference case. We then move to a penetrable medium, where the field must be obtained by solving an integral equation numerically.
+
+### 2. Multiple scattering
+
+The full tissue solver accounts for the interaction between the wave and the inhomogeneous medium through the internal total field.
+
+This lets us investigate where simpler approximations become inadequate.
+
+### 3. Ill-posed inverse problems
+
+A small amount of measurement noise can have a large effect on a reconstruction.
+
+The project explores this using singular values, Tikhonov regularization, and noise-controlled experiments.
+
+### 4. Different answers to different inverse questions
+
+Quantitative contrast reconstruction and qualitative shape detection are not the same task.
+
+The project explores both through BIM/Born reconstruction and the Linear Sampling Method.
+
+---
+
+# 📐 Behind the mathematics
+
+The implementation is inspired by the mathematical framework in:
+
+*David Colton and Rainer Kress — Inverse Acoustic and Electromagnetic Scattering Theory.*
+
+The following sections explain the mathematical models behind the implementation.
+
+<details>
+<summary><strong>01 · The Helmholtz equation and incident waves</strong></summary>
+
+For a time-harmonic scalar acoustic field in a homogeneous background, the field satisfies the Helmholtz equation outside the scatterer:
+
+```math
+(\Delta + k^2)u(x) = 0,
+\qquad x \notin \overline{D}.
+```
+
+The total field is decomposed into an incident field and a scattered field:
+
+```math
+u(x) = u^{\mathrm{inc}}(x) + u^{\mathrm{sc}}(x).
+```
+
+For a plane wave travelling in direction
+
+```math
+d = (\cos\alpha,\sin\alpha),
+```
+
+the incident field is:
+
+```math
 u^{\mathrm{inc}}(x;d)
 =
 \exp\!\left(ik\,x\cdot d\right).
-$$
+```
 
-The outgoing 2D Green's function used by the code is
+The wavenumber is related to angular frequency and background sound speed by:
 
-$$
+```math
+k = \frac{\omega}{c_0}.
+```
+
+The outgoing 2D Green's function implemented in the project is:
+
+```math
 \Phi_k(x,y)
 =
-\frac{i}{4}H_0^{(1)}\!\left(k\lVert x-y\rVert\right),
-$$
+\frac{i}{4}H_0^{(1)}\!\left(k\lVert x-y\rVert\right).
+```
 
-where $H_0^{(1)}$ is the zeroth-order Hankel function of the first kind.
+Here, $H_0^{(1)}$ is the zeroth-order Hankel function of the first kind.
 
-### 2. Penetrable media and contrast
+</details>
 
-For a spatially varying wave speed $c(x)$, the code represents the medium using the contrast
+<details>
+<summary><strong>02 · Contrast and the Lippmann–Schwinger equation</strong></summary>
 
-$$
+A spatially varying medium is represented using the contrast function:
+
+```math
 m(x)
 =
 \left(\frac{c_0}{c(x)}\right)^2-1.
-$$
+```
 
-With this convention, the inhomogeneous Helmholtz equation is
+The corresponding inhomogeneous Helmholtz equation is:
 
-$$
+```math
 \left[
-\Delta+k^2\bigl(1+m(x)\bigr)
+\Delta + k^2(1+m(x))
 \right]u(x)=0.
-$$
+```
 
-The corresponding Lippmann–Schwinger volume integral equation is
+Its volume-integral representation is:
 
-$$
+```math
 u(x)
 =
 u^{\mathrm{inc}}(x)
 +
 k^2\int_D
-\Phi_k(x,y)\,m(y)\,u(y)\,dy.
-$$
+\Phi_k(x,y)m(y)u(y)\,dy.
+```
 
-Unlike a single-scattering approximation, this equation uses the **total internal field** $u$ in the integrand. It therefore accounts for repeated interactions between the wave and the inhomogeneous medium.
+The important difference from a weak-scattering approximation is that the integral contains the **internal total field** $u(y)$.
 
-The implementation discretizes the integral equation on active grid cells and solves the resulting dense linear system:
+This allows the model to account for multiple scattering inside the object.
 
-$$
-\left(I-k^2G\,\operatorname{diag}(m)\right)u
+The discretised system solved by the implementation is:
+
+```math
+\left[
+I-k^2G\,\operatorname{diag}(m)
+\right]u
 =
 u^{\mathrm{inc}}.
-$$
+```
 
-The diagonal self-interaction is treated with a Richmond-style cell integral rather than evaluating the singular Green's function at zero distance.
+The diagonal self-interaction term uses a Richmond-style cell integration to handle the Green's function self-interaction over a grid cell.
 
-### 3. Synthetic tissue phantom
+</details>
 
-`make_tissue_phantom()` constructs a deterministic, hand-defined contrast map containing:
+<details>
+<summary><strong>03 · Fourier–Bessel solution for a circular obstacle</strong></summary>
 
-| Phantom region | Contrast $m$ | Role in the experiment |
-|:--|--:|:--|
-| Elliptical outer region | $+0.20$ | Background soft-tissue-like region |
-| Circular inclusion | $+0.65$ | Higher-contrast inclusion |
-| Circular inclusion | $-0.15$ | Lower-contrast, fluid-like inclusion |
+The circular obstacle solver uses a Fourier–Bessel expansion, allowing the scattered field to be computed analytically through cylindrical harmonics.
 
-These are dimensionless synthetic contrast values for controlled experiments. They are not clinical measurements or calibrated biological tissue parameters.
+For a sound-soft obstacle, the modal coefficients are:
 
-### 4. Circular reference obstacle
-
-For a circular obstacle of radius $a$, the code uses a Fourier–Bessel expansion. The radial modal coefficients differ according to the boundary condition.
-
-For a **sound-soft** (Dirichlet) circle:
-
-$$
+```math
 a_n^{\mathrm{soft}}
 =
-- i^n
+-i^n
 \frac{J_n(ka)}{H_n^{(1)}(ka)}.
-$$
+```
 
-For a **sound-hard** (Neumann) circle:
+For a sound-hard obstacle:
 
-$$
+```math
 a_n^{\mathrm{hard}}
 =
-- i^n
+-i^n
 \frac{J_n'(ka)}{H_n^{(1)\prime}(ka)}.
-$$
+```
 
-Here $J_n$ is the Bessel function of the first kind, and $H_n^{(1)}$ is the Hankel function of the first kind. The resulting series provides a reference solution for comparing scattered fields and far-field patterns.
+Where:
 
-### 5. First-order Born approximation
+- $J_n$ is the Bessel function of the first kind.
+- $H_n^{(1)}$ is the Hankel function of the first kind.
+- $a$ is the radius of the obstacle.
+- $k$ is the wavenumber.
 
-The full Lippmann–Schwinger equation is nonlinear in the unknown contrast through the internal field. Under a weak-scattering assumption, the first-order Born approximation replaces the internal total field by the incident field:
+The two boundary conditions are:
 
-$$
+**Sound-soft (Dirichlet):**
+
+```math
+u = 0
+\qquad \text{on } \partial D.
+```
+
+**Sound-hard (Neumann):**
+
+```math
+\frac{\partial u}{\partial n}=0
+\qquad \text{on } \partial D.
+```
+
+These analytical solutions provide reference cases for validating the circular scattering implementation.
+
+</details>
+
+<details>
+<summary><strong>04 · The first-order Born approximation</strong></summary>
+
+The full Lippmann–Schwinger model requires the internal total field.
+
+Under a weak-scattering assumption, we approximate:
+
+```math
 u(y)\approx u^{\mathrm{inc}}(y).
-$$
+```
 
-The scattered field is then approximated by
+Substituting this into the volume integral gives:
 
-$$
+```math
 u^{\mathrm{sc}}(x)
 \approx
 k^2\int_D
-\Phi_k(x,y)\,m(y)\,u^{\mathrm{inc}}(y)\,dy.
-$$
+\Phi_k(x,y)m(y)u^{\mathrm{inc}}(y)\,dy.
+```
 
-This turns the forward map into a linear operator in $m$. It is computationally convenient, but it can become inaccurate when the contrast is strong or multiple scattering is important.
+The resulting forward model is linear in the unknown contrast $m$.
 
-## Computational methods
+This makes it attractive for inverse reconstruction, but it can become inaccurate when multiple scattering is significant.
 
-### Forward scattering
+</details>
 
-| Module | Method | Purpose |
-|:--|:--|:--|
-| `waves.py` | Plane waves and 2D Green's function | Construct incident fields and point-source fields |
-| `forward/circle.py` | Fourier–Bessel series | Compute reference scattering from sound-soft / sound-hard circles |
-| `forward/tissue.py` | Lippmann–Schwinger solver | Compute the internal field and scattered field for penetrable media |
-| `forward/tissue.py` | Born approximation | Provide a linearized weak-scattering comparison |
+<details>
+<summary><strong>05 · Tikhonov regularization and SVD</strong></summary>
 
-### Inverse imaging
+The linearised inverse problem can be expressed as:
 
-The multistatic experiment uses several incident directions and records the scattered field at an array of receiver locations. After stacking measurements, the linearized inverse problem is written schematically as
+```math
+Am\approx b,
+```
 
-$$
-A m\approx b,
-$$
+where $m$ is the discretised contrast and $b$ contains the synthetic sensor measurements.
 
-where $m$ is the discretized contrast, $b$ contains the complex sensor measurements, and $A$ is the Born scattering operator.
+Since the measured field is complex-valued but the phantom contrast is real-valued, the implementation stacks real and imaginary parts:
 
-Because the data are complex while the phantom contrast is real-valued, the implementation stacks real and imaginary parts to form a real-valued system:
-
-$$
+```math
 A_{\mathbb R}
 =
 \begin{bmatrix}
@@ -246,130 +504,179 @@ b_{\mathbb R}
 \operatorname{Re}(b)\\
 \operatorname{Im}(b)
 \end{bmatrix}.
-$$
+```
 
-#### Tikhonov regularization
+Direct inversion is unstable, so the implementation solves the Tikhonov-regularized problem:
 
-Direct inversion is unstable because the inverse problem is ill-posed: small perturbations in the measurements can cause large changes in the reconstructed contrast.
-
-The code solves the regularized least-squares problem
-
-$$
+```math
 m_\alpha
 =
 \underset{m}{\operatorname{argmin}}
-\left(
+\left[
 \lVert A_{\mathbb R}m-b_{\mathbb R}\rVert_2^2
 +
 \alpha\lVert m\rVert_2^2
-\right).
-$$
+\right].
+```
 
-Using the singular value decomposition
+Using the singular value decomposition:
 
-$$
+```math
 A_{\mathbb R}=U\Sigma V^T,
-$$
+```
 
-the solution applies the filter
+the solution applies the filter:
 
-$$
+```math
 f_j(\alpha)
 =
 \frac{\sigma_j}{\sigma_j^2+\alpha}.
-$$
+```
 
-This suppresses unstable contributions from small singular values. The implementation also includes Morozov's discrepancy principle, which chooses the regularization parameter so that the residual is consistent with the expected noise level:
+This reduces the influence of poorly determined singular modes.
 
-$$
+The implementation also includes Morozov's discrepancy principle:
+
+```math
 \lVert A_{\mathbb R}m_\alpha-b_{\mathbb R}\rVert_2
 \approx
-\tau\,\delta,
-$$
+\tau\delta,
+```
 
-where $\delta$ is the noise norm and $\tau$ is a safety factor.
+where $\delta$ represents the noise norm and $\tau$ is a tolerance factor.
 
-#### Born Iterative Method (BIM)
+</details>
 
-The one-step Born method uses the incident field inside the scattering operator. BIM improves this approximation iteratively:
+<details>
+<summary><strong>06 · Born Iterative Method and Linear Sampling</strong></summary>
 
-1. Estimate the contrast using the current linearized operator.
-2. Solve the full Lippmann–Schwinger problem for the current contrast estimate.
-3. Update the internal fields.
-4. Rebuild the linearized operator using those updated fields.
+**Born Iterative Method**
+
+BIM improves upon a single-step Born approximation by repeatedly updating the estimated contrast and internal fields.
+
+The implementation follows this process:
+
+1. Estimate the contrast with the current linearised operator.
+2. Solve the full Lippmann–Schwinger equation for the current estimate.
+3. Calculate updated internal fields.
+4. Rebuild the scattering operator.
 5. Repeat for the configured number of iterations.
 
-The experiment records the relative data misfit at each iteration so that the iterative behavior can be inspected.
+The experiment tracks the relative nonlinear data misfit:
 
-#### Linear Sampling Method (LSM)
+```math
+\frac{\lVert b_{\mathrm{pred}}-b_{\mathrm{meas}}\rVert_2}
+{\lVert b_{\mathrm{meas}}\rVert_2}.
+```
 
-The Linear Sampling Method is used for qualitative shape detection. It constructs a far-field operator $F$ from the simulated far-field measurements and, for each sampling point $z$, solves a regularized equation of the form
+**Linear Sampling Method**
 
-$$
-F g_z\approx\Phi_\infty(\cdot,z).
-$$
+LSM uses the far-field operator to investigate the support of an unknown scatterer.
 
-The indicator used in this implementation is
+For each sampling location $z$, the method considers a regularized equation of the form:
 
-$$
+```math
+Fg_z\approx\Phi_\infty(\cdot,z).
+```
+
+The indicator implemented in the project is:
+
+```math
 I(z)=\frac{1}{\lVert g_z\rVert_2}.
-$$
+```
 
-Large values of $I(z)$ indicate candidate points inside the scatterer. This is a **shape indicator**, not a quantitative estimate of the material contrast.
+Large values indicate candidate locations inside the scatterer.
 
-## Experiments
+Unlike BIM, the goal here is **qualitative shape identification**, not quantitative contrast reconstruction.
 
-The numbered scripts in `experiments/` are intended to be run independently.
+</details>
 
-| Script | Experiment | Main outputs |
-|:--|:--|:--|
-| `01_waves.py` | Plane waves, point source, and time-harmonic wave motion | `01_wave_comparison.png`, `01_wave_motion.gif` |
-| `02_circle_scattering.py` | Low-/high-wavenumber diffraction, sound-soft / sound-hard far fields | `02_circle_scattering.png`, `02_circle_diffraction.gif` |
-| `03_tissue_scattering.py` | Synthetic phantom, full Lippmann–Schwinger vs. Born fields, sensor echoes | `03_tissue_born_vs_exact.png`, `03_tissue_wave.gif` |
-| `04_inverse_imaging.py` | Noisy multistatic data, Born reconstruction, BIM, singular values | `04_tissue_reconstruction.png`, `04_ill_posedness_svd.png` |
-| `05_linear_sampling.py` | LSM indicators for a shifted circle and penetrable tissue phantom | `05_linear_sampling.png` |
+---
 
-All generated files are written to `outputs/`. That directory is ignored by Git in the current repository, so the figures and animations are generated locally when you run the experiments.
+# 🏗️ Project architecture
 
-### Selected experiment configurations
+The repository follows a modular `src/` layout that separates physical modelling, forward solvers, inverse algorithms, experiments, and tests.
 
-**Tissue forward simulation — `03_tissue_scattering.py`**
+```text
+wave-imaging/
+│
+├── experiments/
+│   ├── 01_waves.py
+│   ├── 02_circle_scattering.py
+│   ├── 03_tissue_scattering.py
+│   ├── 04_inverse_imaging.py
+│   └── 05_linear_sampling.py
+│
+├── src/
+│   └── wave_imaging/
+│       ├── grid.py
+│       ├── waves.py
+│       │
+│       ├── forward/
+│       │   ├── circle.py
+│       │   └── tissue.py
+│       │
+│       └── inverse/
+│           ├── reconstruction.py
+│           ├── regularization.py
+│           └── sampling.py
+│
+├── tests/
+│   ├── test_waves.py
+│   ├── test_circle.py
+│   ├── test_tissue.py
+│   ├── test_inverse.py
+│   └── test_sampling.py
+│
+├── pyproject.toml
+└── README.md
+```
 
-- Wavenumber: $k=6$
-- Tissue computation grid: $45\times45$
-- Visualization grid: $121\times121$
-- Receiver ring: 64 sensors at radius 2.4
-- Comparison: full Lippmann–Schwinger field vs. first-order Born field
+### Module responsibilities
 
-**Inverse reconstruction — `04_inverse_imaging.py`**
+| Module | Responsibility |
+|:--|:--|
+| `grid.py` | 2D grids, polar coordinates, circular sensor arrangements |
+| `waves.py` | Incident plane waves, point sources, Green's function, wavenumber conversion |
+| `forward/circle.py` | Exact circular-obstacle scattering and far-field patterns |
+| `forward/tissue.py` | Synthetic phantom, Lippmann–Schwinger solver, Born solver |
+| `inverse/reconstruction.py` | Multistatic data collection, Born reconstruction, BIM |
+| `inverse/regularization.py` | Complex Gaussian noise, SVD-based Tikhonov, Morozov selection |
+| `inverse/sampling.py` | Far-field matrices and Linear Sampling indicator |
 
-- Wavenumber: $k=4.5$
-- Incident directions: 16
-- Receiver locations: 32
-- Synthetic measurement noise: 2% relative complex Gaussian noise
-- Forward data grid: $35\times35$
-- Reconstruction grid: $25\times25$
-- BIM iterations: 4
-- Tikhonov parameter used for the regularized Born/BIM results: $\alpha=2\times10^{-2}$
+# ✅ Numerical validation
 
-The forward and reconstruction grids are intentionally different to avoid using the same discretization for both data generation and inversion.
+The test suite is designed to verify mathematical and numerical behaviour, not merely whether the functions execute.
 
-**Linear Sampling — `05_linear_sampling.py`**
+| Test category | What is checked |
+|:--|:--|
+| Wave model | Wavelength conversion, plane-wave amplitude, Helmholtz finite-difference convergence, point-source decay |
+| Circular scattering | Dirichlet and Neumann boundary conditions |
+| Mathematical physics | 2D optical theorem and reciprocity |
+| Tissue forward model | Zero contrast, weak/strong contrast behaviour |
+| Tissue physics | Reciprocity and optical-theorem behaviour of the full solver |
+| Regularization | SVD Tikhonov solution and Morozov discrepancy target |
+| Inverse reconstruction | Noisy inclusion localization and BIM misfit improvement |
+| Shape reconstruction | LSM localization of a shifted circle and tissue phantom |
 
-- Shifted sound-soft circle: $k=6$, 48 incident/observation angles, 2% noise
-- Tissue phantom: $k=5$, 36 incident/observation angles, 2% noise
-- Indicator evaluated on a $101\times101$ visualization grid
+Run the tests locally:
 
-## Installation
+```bash
+pytest -v
+```
+
+# 🚀 Getting started
 
 ### Requirements
 
-- Python 3.10+
-- NumPy 1.24+
-- SciPy 1.11+
-- Matplotlib 3.7+
-- Pillow 10.0+
-- pytest 7.4+ (for tests)
+| Dependency | Minimum version |
+|:--|--:|
+| Python | 3.10 |
+| NumPy | 1.24 |
+| SciPy | 1.11 |
+| Matplotlib | 3.7 |
+| Pillow | 10.0 |
+| pytest | 7.4 |
 
 ### 1. Clone the repository
 
@@ -394,42 +701,45 @@ python3 -m venv .venv
 source .venv/bin/activate
 ```
 
-### 3. Install the package and development dependencies
+### 3. Install dependencies
+
+Install the package in editable mode with development dependencies:
 
 ```bash
 python -m pip install --upgrade pip
 python -m pip install -e ".[dev]"
 ```
 
-### 4. Run the test suite
+### 4. Run the tests
 
 ```bash
 pytest -v
 ```
 
-### 5. Run an experiment
+### 5. Run the experiments
 
-```bash
-python experiments/04_inverse_imaging.py
-```
-
-Or run the complete experiment sequence:
+Start with:
 
 ```bash
 python experiments/01_waves.py
+```
+
+Then continue:
+
+```bash
 python experiments/02_circle_scattering.py
 python experiments/03_tissue_scattering.py
 python experiments/04_inverse_imaging.py
 python experiments/05_linear_sampling.py
 ```
 
-The generated figures and animations will appear in `outputs/`.
+All generated plots and animations are written to the `outputs/` directory.
 
-## Use the Python package
+# 🧑‍💻 Use the package in Python
 
-The source uses a `src/` layout and can be imported after the editable installation above.
+After installation, the simulator can be imported and used directly.
 
-For example, the following snippet builds the synthetic phantom, solves the full Lippmann–Schwinger forward problem, and samples the scattered field at receiver locations:
+For example, this snippet creates the phantom, solves the full forward scattering problem, and evaluates the scattered field at surrounding sensors:
 
 ```python
 from wave_imaging.forward.tissue import (
@@ -439,11 +749,11 @@ from wave_imaging.forward.tissue import (
 )
 from wave_imaging.grid import make_grid, sensor_ring
 
-# Build the synthetic contrast distribution.
+# Create the 2D domain and synthetic contrast distribution.
 grid = make_grid(limit=1.2, n_points=45)
 contrast = make_tissue_phantom(grid)
 
-# Solve the forward scattering problem for one incident direction.
+# Solve the full multiple-scattering problem.
 result = solve_lippmann_schwinger(
     grid,
     contrast,
@@ -451,90 +761,55 @@ result = solve_lippmann_schwinger(
     angle_deg=0.0,
 )
 
-# Evaluate the scattered field at 64 sensors on a surrounding ring.
-sensor_x, sensor_y, _ = sensor_ring(radius=2.4, n_sensors=64)
-measurements = scattered_at_points(result, sensor_x, sensor_y)
+# Place 64 virtual sensors around the object.
+sensor_x, sensor_y, _ = sensor_ring(
+    radius=2.4,
+    n_sensors=64,
+)
+
+# Calculate the scattered field at the sensors.
+measurements = scattered_at_points(
+    result,
+    sensor_x,
+    sensor_y,
+)
+
+print("Number of sensor measurements:", len(measurements))
 ```
 
-## Repository layout
+# ⚖️ Assumptions & limitations
 
-```text
-wave-imaging/
-├── experiments/
-│   ├── 01_waves.py
-│   ├── 02_circle_scattering.py
-│   ├── 03_tissue_scattering.py
-│   ├── 04_inverse_imaging.py
-│   └── 05_linear_sampling.py
-├── src/
-│   └── wave_imaging/
-│       ├── grid.py
-│       ├── waves.py
-│       ├── forward/
-│       │   ├── circle.py
-│       │   └── tissue.py
-│       └── inverse/
-│           ├── reconstruction.py
-│           ├── regularization.py
-│           └── sampling.py
-├── tests/
-│   ├── test_waves.py
-│   ├── test_circle.py
-│   ├── test_tissue.py
-│   ├── test_inverse.py
-│   └── test_sampling.py
-├── pyproject.toml
-└── README.md
-```
+This project is intended for exploring the mathematics and computational behaviour of inverse scattering.
 
-### Core module responsibilities
+- **2D model:** The implementation solves a two-dimensional problem, not a full 3D ultrasound system.
+- **Scalar acoustics:** It uses the scalar Helmholtz equation rather than a complete elastic-wave or transducer model.
+- **Synthetic phantom:** The object is mathematically defined in code and is not derived from an anatomical scan.
+- **Idealised measurements:** Sensor readings are simulated. Hardware response, coupling, calibration, attenuation, and other real-world acquisition effects are not comprehensively modelled.
+- **Discretisation:** The integral equation is approximated on finite grids, and computational cost grows with the number of active cells.
+- **Ill-posed inversion:** Reconstruction quality depends on sensor geometry, noise, discretisation, and regularization.
+- **Qualitative LSM:** The sampling indicator identifies likely shape/support; it does not directly produce calibrated material-property values.
+- **No clinical application:** This is a numerical experimentation and educational project.
 
-| File | Responsibility |
-|:--|:--|
-| `grid.py` | Cartesian/polar grid and circular sensor-ring utilities |
-| `waves.py` | Wavenumber conversion, incident plane waves, point-source Green's function, snapshots |
-| `forward/circle.py` | Circular-obstacle fields and far-field patterns |
-| `forward/tissue.py` | Synthetic phantom, Lippmann–Schwinger solver, Born solver, scattered-field evaluation |
-| `inverse/reconstruction.py` | Multistatic data collection, Born operator, Born and BIM reconstruction |
-| `inverse/regularization.py` | Complex noise, SVD-based Tikhonov solver, Morozov parameter selection |
-| `inverse/sampling.py` | Far-field matrices and Linear Sampling indicator |
+# 📚 References
 
-## Validation and tests
+The project is inspired by the inverse-scattering framework presented in:
 
-The tests are intended to check mathematical properties and numerical behavior, not just whether functions execute.
+**David Colton and Rainer Kress,** *Inverse Acoustic and Electromagnetic Scattering Theory*, Applied Mathematical Sciences, Springer.
 
-| Test area | What is checked |
-|:--|:--|
-| Wave model | Wavelength conversion, unit-amplitude plane waves, second-order finite-difference Helmholtz convergence, 2D point-source decay |
-| Circular obstacle | Sound-soft Dirichlet and sound-hard Neumann boundary conditions |
-| Conservation and symmetry | 2D optical theorem and reciprocity for circular obstacles |
-| Tissue forward model | Zero-contrast scattering, weak-contrast Born agreement, strong-contrast Born breakdown |
-| Tissue physics | Reciprocity and optical-theorem behavior of the full Lippmann–Schwinger solver |
-| Regularization | SVD Tikhonov solution and Morozov discrepancy target |
-| Inverse reconstruction | Inclusion localization and BIM data-misfit improvement |
-| Linear Sampling | Shifted-circle and penetrable-phantom localization with noisy far-field data |
+The repository implements selected numerical methods and experiments related to this framework; it is not a complete implementation of the book.
 
-Run the tests in your own environment with `pytest -v`; the command reports the result for the exact code and dependencies you have installed.
+# 📄 License
 
-## Assumptions and limitations
+No license file is currently present in this repository. Until a license is added, the project should be treated as **all rights reserved**. Do not assume that reuse, modification, or redistribution is permitted.
 
-- **2D, not 3D:** this is a two-dimensional model and does not represent a complete volumetric ultrasound system.
-- **Scalar Helmholtz physics:** the implementation uses a scalar acoustic field. It does not model elastic shear waves or the full physics of real transducers.
-- **Synthetic medium:** the phantom is defined mathematically in code; it is not derived from medical scans or measured tissue properties.
-- **Idealized acquisition:** sensor data are simulated. Hardware response, coupling, calibration, attenuation, and other real-world acquisition effects are not comprehensively modeled.
-- **Numerical discretization:** the Lippmann–Schwinger integral is discretized on a finite grid, and the resulting solver is limited by that discretization and computational cost.
-- **Ill-posed inversion:** reconstruction depends on measurement geometry, noise, discretization, and regularization.
-- **Qualitative LSM output:** the LSM indicator is intended to indicate shape/support, not to recover calibrated contrast values.
-- **No clinical use:** the project is for numerical experimentation and education, not diagnosis or treatment.
+---
 
-## Reference
+<div align="center">
 
-The mathematical framework is inspired by:
+### 🌊 wave-imaging
 
-- David Colton and Rainer Kress, *Inverse Acoustic and Electromagnetic Scattering Theory*, Applied Mathematical Sciences, Springer.
+**From waves. To echoes. To hidden structures.**
 
-This repository implements selected models and numerical experiments related to inverse scattering; it is not a complete implementation of the book.
+*A virtual experiment in acoustic scattering and inverse imaging.*
 
-## License
-
-There is currently no license file in this repository. Until a license is added, the code should be treated as **all rights reserved**. Do not assume that reuse, modification, or redistribution is permitted.
+</div>
