@@ -1,237 +1,433 @@
- <div align="center">
+# 🌊 Wave Imaging
 
-# 🌊 wave-imaging
+### From waves to echoes. From echoes to hidden structures.
 
-### SEE WHAT WAVES REVEAL.
+\<p align="center">   \<strong>What if we could see inside an object without ever looking inside it?\</strong>   \<br/>   Send acoustic waves. Observe how they scatter. Use the echoes to reconstruct what lies beneath. \</p>
 
-**A virtual acoustic imaging laboratory built with Python.**
+\<p align="center">   \<img src="docs/assets/wave-propagation.gif" width="75%" alt="Animated acoustic wave propagation"/> \</p>
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?style=flat-square&logo=python&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-Scientific_Computing-013243?style=flat-square&logo=numpy&logoColor=white)
-![SciPy](https://img.shields.io/badge/SciPy-Numerical_Methods-8CAAE6?style=flat-square&logo=scipy&logoColor=white)
-![Tests](https://img.shields.io/badge/Tests-23%20passed-success?style=flat-square&logo=pytest&logoColor=white)
-
-*Send a wave. Capture its echoes. Reconstruct the invisible.*
-
-[Experiments](#-the-visual-laboratory) · [How it works](#-from-waves-to-images) · [Installation](#-run-it-yourself)
-
-</div>
+\<p align="center">   \<strong>2D Acoustic Scattering · Inverse Imaging · Scientific Computing\</strong>   \<br/>   Python · NumPy · SciPy · Matplotlib \</p>
 
 ---
 
-## 🌊 The experiment
+# 01. The idea
 
-What if you could discover the inside of an object without seeing it?
+Imagine sending sound waves towards an object.
 
-Send acoustic waves towards it. Measure the scattered waves. Then use those measurements to reconstruct what lies beneath the surface.
+Some waves pass around it. Some scatter in different directions. Others interact with structures inside the material.
 
-**wave-imaging** is a computational laboratory that explores this idea through two-dimensional acoustic scattering and inverse imaging.
+What reaches our sensors is not the object itself. It is information about the object, carried by the scattered waves.
 
-<div align="center">
+**Can we work backwards and recover the hidden structure?**
 
-<img src="docs/assets/wave-propagation.gif" width="49%" alt="Acoustic wave propagation">
-<img src="docs/assets/circle-diffraction.gif" width="49%" alt="Wave diffraction around a circular obstacle">
+That is the question this project explores.
 
-</div>
+\<p align="center">   \<img src="docs/assets/wave-fields.png" width="90%" alt="Visualisation of acoustic wave fields"/> \</p>
 
-| Forward problem | Inverse problem |
-|:---:|:---:|
-| Object → Scattered waves | Scattered waves → Object |
-| Simulate acoustic physics | Reconstruct hidden structures |
+There are two sides to this problem:
 
-## 🎬 The visual laboratory
+|         Forward problem        |          Inverse problem          |
+| :----------------------------: | :-------------------------------: |
+|       We know the object.      |     We don't know the object.     |
+| Predict the waves it produces. | Use measured waves to recover it. |
+|      Object → Measurements     |       Measurements → Object       |
 
-Five experiments. From wave propagation to reconstructing hidden structures.
+The forward problem asks what happens.
 
-### 01 — Wave propagation
-
-Explore plane waves and point-source radiation in two-dimensional space.
-
-<img src="docs/assets/wave-fields.png" width="100%" alt="Comparison of acoustic wave fields">
-
-### 02 — Scattering around obstacles
-
-See how circular obstacles change the wave field, including sound-soft and sound-hard boundary conditions.
-
-<div align="center">
-<img src="docs/assets/circle-scattering.png" width="85%" alt="Circular obstacle scattering">
-</div>
-
-### 03 — Scattering through a virtual phantom
-
-Compare the Born approximation with the full scattering solution in an inhomogeneous medium.
-
-<div align="center">
-<img src="docs/assets/tissue-born-vs-exact.png" width="90%" alt="Born approximation compared with exact scattering">
-</div>
-
-<img src="docs/assets/tissue-wave.gif" width="100%" alt="Wave propagation through a tissue-like phantom">
-
-### 04 — Inverse acoustic imaging
-
-The central experiment: recover the hidden contrast distribution from synthetic, noisy measurements.
-
-<div align="center">
-<img src="docs/assets/reconstruction.png" width="100%" alt="Reconstructed acoustic contrast distribution">
-</div>
-
-### 05 — Linear Sampling Method
-
-Explore a qualitative shape-reconstruction technique that identifies the likely location of a scatterer without prior material information.
-
-<div align="center">
-<img src="docs/assets/linear-sampling.png" width="100%" alt="Linear Sampling Method reconstruction">
-</div>
-
-### Bonus — The inverse problem is ill-posed
-
-Why is reconstruction difficult? The singular values reveal how rapidly information becomes unstable.
-
-<div align="center">
-<img src="docs/assets/ill-posedness.png" width="85%" alt="Singular value decay">
-</div>
+The inverse problem asks what happened.
 
 ---
 
-## 🔬 From waves to images
+# 02. First, let's understand waves
 
-The simulation follows this pipeline:
+Before trying to reconstruct anything, we need to understand how waves behave.
 
-```mermaid
-flowchart LR
-    A["Virtual phantom"] --> B["Wave illumination"]
-    B --> C["Scattered measurements"]
-    C --> D["Add noise"]
-    D --> E["Inverse algorithms"]
-    E --> F["Reconstructed image"]
+A wave travels through space, carrying energy. Its behaviour depends on its frequency, wavelength, direction and the medium it travels through.
+
+### Watch a wave propagate
+
+\<p align="center">
+&#x20; \<img src="docs/assets/wave-propagation.gif" width="85%" alt="Wave propagation animation"/>
+\</p>
+
+Two important quantities describe a wave:
+
+- **Frequency (f):** How many oscillations occur per second.
+- **Wavelength (λ):** The distance between two consecutive peaks.
+
+They are related by:
+
+$$
+\boxed{c=f\lambda}
+$$
+
+Here:
+
+- (c) = wave speed
+- (f) = frequency
+- (\lambda) = wavelength
+
+In this project, we work with two-dimensional acoustic waves.
+
+The mathematical foundation is the Helmholtz equation:
+
+$$
+\boxed{\Delta u+k^2u=0}
+$$
+
+Don't worry about the notation yet:
+
+- (u) describes the acoustic wave field.
+- (\Delta) is the Laplacian, which describes spatial variation.
+- (k) is the wavenumber, related to wavelength by (k=2\pi/\lambda).
+
+This equation describes how a time-harmonic wave behaves in a homogeneous medium without sources.
+
+---
+
+# 03. What happens when a wave hits an obstacle?
+
+Now let's introduce an obstacle.
+
+A wave that would otherwise travel freely is disturbed by the boundary. The resulting field contains both the incoming wave and the scattered wave.
+
+\<p align="center">
+&#x20; \<img src="docs/assets/circle-diffraction.gif" width="85%" alt="Animated diffraction around a circular obstacle"/>
+\</p>
+
+The total field is:
+
+$$
+u=u^{\mathrm{inc}}+u^{\mathrm{sc}}
+$$
+
+In plain English:
+
+- (u^{\mathrm{inc}}): The wave we originally sent.
+- (u^{\mathrm{sc}}): The wave produced by the obstacle.
+- (u): Everything we observe together.
+
+We investigate two idealised boundary conditions:
+
+**Sound-soft boundary**
+
+The acoustic pressure is zero at the obstacle boundary.
+
+**Sound-hard boundary**
+
+The normal derivative of the acoustic field is zero at the boundary.
+
+\<p align="center">
+&#x20; \<img src="docs/assets/circle-scattering.png" width="90%" alt="Circular obstacle scattering results"/>
+\</p>
+
+We use a Fourier–Bessel (Mie-series) formulation to calculate the scattering from circular obstacles.
+
+This gives us a reference solution against which numerical methods can be checked.
+
+---
+
+# 04. What if the object is not empty inside?
+
+A real material is not necessarily homogeneous.
+
+Different regions can have different acoustic properties. Waves interact with these variations as they travel through the material.
+
+For this experiment, we construct a synthetic phantom containing multiple regions of different acoustic contrast.
+
+\<p align="center">
+&#x20; \<img src="docs/assets/tissue-wave.gif" width="85%" alt="Acoustic waves propagating through a heterogeneous phantom"/>
+\</p>
+
+The important question now becomes:
+
+**Can we accurately model all the interactions inside this material?**
+
+We investigate two approaches.
+
+### Approach A — Born approximation
+
+The Born approximation assumes that scattering is sufficiently weak that the wave inside the object can be approximated by the incident wave.
+
+In simple terms, we approximate the effect of the material as a single scattering contribution.
+
+### Approach B — Lippmann–Schwinger equation
+
+This approach accounts for the interaction between the wave and the inhomogeneous material, including multiple scattering.
+
+The comparison:
+
+\<p align="center">
+&#x20; \<img src="docs/assets/tissue-born-vs-exact.png" width="95%" alt="Born approximation compared with the full Lippmann-Schwinger solution"/>
+\</p>
+
+The Born approximation is useful, but its accuracy decreases when the scattering becomes stronger.
+
+The full model captures interactions that the simpler approximation misses.
+
+---
+
+# 05. Now comes the difficult part: inverse imaging
+
+So far, we have known the object and calculated what the sensors would observe.
+
+But what if we reverse the situation?
+
+Suppose we only have measurements collected around an unknown object.
+
+Can we reconstruct its interior?
+
+This is the inverse problem.
+
+\<p align="center">
+&#x20; \<img src="docs/assets/reconstruction.png" width="95%" alt="Acoustic inverse reconstruction results"/>
+\</p>
+
+Our reconstruction pipeline is:
+
+```text
+       UNKNOWN OBJECT
+              |
+              v
+       Send acoustic waves
+              |
+              v
+       Measure scattered waves
+              |
+              v
+          Add noise
+              |
+              v
+       Apply reconstruction
+              |
+              v
+       RECONSTRUCTED IMAGE
 ```
 
-The synthetic phantom contains three regions:
+The goal is to recover the spatial distribution of acoustic contrast from the measured data.
 
-| Region | Acoustic contrast |
-|:--|--:|
-| Tissue-like background | `+0.20` |
-| Higher-contrast inclusion | `+0.65` |
-| Fluid-like inclusion | `−0.15` |
+But there is a catch.
 
-## 🧠 Methods implemented
+### Why is this problem so difficult?
 
-| Component | Numerical method |
-|:--|:--|
-| Wave propagation | 2D Helmholtz equation |
-| Circular scattering | Fourier–Bessel / Mie series |
-| Inhomogeneous scattering | Lippmann–Schwinger equation |
-| Weak-scattering model | Born approximation |
-| Image reconstruction | Tikhonov regularization |
-| Nonlinear inversion | Born Iterative Method |
-| Shape identification | Linear Sampling Method |
-| Regularization selection | Morozov discrepancy principle |
+Inverse problems are often ill-posed.
 
-<details>
-<summary><strong>📐 Mathematical formulation</strong></summary>
+Small changes in measurements can produce enormous changes in the reconstructed image.
 
-The simulator is based on the two-dimensional Helmholtz equation:
+\<p align="center">
+&#x20; \<img src="docs/assets/ill-posedness.png" width="90%" alt="Illustration of instability in inverse reconstruction"/>
+\</p>
 
-\[
-(\Delta+k^2)u=0
-\]
+Noise that looks insignificant in the measurements can become very significant during reconstruction.
 
-The total field is decomposed into incident and scattered fields:
+A straightforward inversion can amplify noise and produce unstable results.
 
-\[
-u=u^{\mathrm{inc}}+u^{\mathrm{sc}}
-\]
+This is why regularisation matters.
 
-For an inhomogeneous medium, the contrast is:
+### Tikhonov regularisation
 
-\[
+Instead of only trying to fit the measurements, we also penalise excessively large or unstable solutions.
+
+$$
+\boxed{
+m\_\alpha=
+\underset{m}{\operatorname{argmin}}
+\left(
+|Am-b|\_2^2+
+\alpha|m|\_2^2
+\right)
+}
+$$
+
+What do these symbols mean?
+
+- (m): The unknown contrast distribution we want to reconstruct.
+- (A): The forward measurement operator.
+- (b): The measurements collected by the sensors.
+- (\alpha): The regularisation parameter.
+- (|\cdot|\_2): The Euclidean norm.
+
+The first term measures how well our reconstruction explains the measurements.
+
+The second term discourages unstable solutions.
+
+The parameter (\alpha) controls the balance.
+
+---
+
+# 06. Can we improve the reconstruction?
+
+Regularised Born inversion is not the only approach.
+
+We also implement the **Born Iterative Method (BIM)**.
+
+Instead of relying on a single approximation, BIM repeatedly updates the estimated material properties and recomputes the wave field.
+
+Conceptually:
+
+```text
+     Initial estimate
+            |
+            v
+     Predict wave field
+            |
+            v
+     Compare with measurements
+            |
+            v
+     Update the material estimate
+            |
+            v
+       Repeat
+            |
+            v
+     Final reconstruction
+```
+
+This allows the reconstruction to account for stronger scattering effects.
+
+We also investigate the Linear Sampling Method (LSM).
+
+### Linear Sampling Method
+
+Sometimes, the goal is not to recover the exact material contrast.
+
+We simply want to identify where the obstacle is located.
+
+LSM provides a qualitative indicator of the object's shape.
+
+\<p align="center">
+&#x20; \<img src="docs/assets/linear-sampling.png" width="90%" alt="Linear Sampling Method reconstruction"/>
+\</p>
+
+This gives us another perspective on inverse imaging: locating a hidden object can be a different problem from estimating its exact physical properties.
+
+---
+
+# 07. What is implemented?
+
+| Experiment             | What it investigates                       |
+| :--------------------- | :----------------------------------------- |
+| Wave propagation       | Plane waves and point sources              |
+| Circular scattering    | Sound-soft and sound-hard obstacles        |
+| Tissue scattering      | Multiple scattering in heterogeneous media |
+| Inverse reconstruction | Recovering contrast from measurements      |
+| Linear Sampling        | Qualitative shape identification           |
+| Ill-posedness          | Instability and noise amplification        |
+
+### Numerical methods
+
+| Method                        | Purpose                            |
+| :---------------------------- | :--------------------------------- |
+| Helmholtz equation            | Wave propagation                   |
+| Fourier–Bessel series         | Circular obstacle scattering       |
+| Lippmann–Schwinger equation   | Full forward modelling             |
+| Born approximation            | Weak-scattering approximation      |
+| Tikhonov regularisation       | Stabilising inversion              |
+| Born Iterative Method         | Iterative nonlinear reconstruction |
+| Linear Sampling Method        | Shape reconstruction               |
+| Morozov discrepancy principle | Regularisation parameter selection |
+
+---
+
+# 08. The mathematics behind the project
+
+For readers interested in the underlying theory, the inhomogeneous forward problem is formulated using the Lippmann–Schwinger equation:
+
+$$
+u(x)=u^{\mathrm{inc}}(x)+
+k^2\int_D
+\Phi_k(x,y)m(y)u(y),dy
+$$
+
+Here:
+
+- (D) is the region containing the inhomogeneous material.
+- (\Phi_k(x,y)) is the two-dimensional Helmholtz Green's function.
+- (m(y)) is the acoustic contrast at position (y).
+- (u(y)) is the total wave field inside the material.
+- (u^{\mathrm{inc}}) is the incident field.
+
+The contrast is defined as:
+
+$$
 m(x)=\left(\frac{c_0}{c(x)}\right)^2-1
-\]
+$$
 
-The forward problem is formulated using the Lippmann–Schwinger equation:
+where (c_0) is the background wave speed and (c(x)) is the local wave speed.
 
-\[
-u(x)=u^{\mathrm{inc}}(x)+k^2\int_D\Phi_k(x,y)m(y)u(y)\,dy
-\]
+For the complete mathematical background, see:
 
-The inverse problem is ill-posed. Tikhonov regularization stabilizes the reconstruction:
+**Colton & Kress — Inverse Acoustic and Electromagnetic Scattering Theory.**
 
-\[
-m_\alpha=\underset{m}{\operatorname{argmin}}
-\left(\lVert Am-b\rVert_2^2+\alpha\lVert m\rVert_2^2\right)
-\]
+---
 
-The Linear Sampling Method uses an indicator function:
+# 09. Run the experiments yourself
 
-\[
-I(z)=\frac{1}{\lVert g_z\rVert_2}
-\]
+Want to reproduce the results?
 
-Large indicator values suggest locations inside the scatterer.
+### Requirements
 
-**Reference:** Colton & Kress, *Inverse Acoustic and Electromagnetic Scattering Theory*.
+- Python 3.10 or newer
+- NumPy
+- SciPy
+- Matplotlib
+- Pillow
 
-</details>
-
-## ⚙️ Technology
-
-| Technology | Role |
-|:--|:--|
-| Python | Core implementation |
-| NumPy | Numerical arrays and linear algebra |
-| SciPy | Special functions and numerical solvers |
-| Matplotlib | Scientific visualisation and animations |
-| Pillow | GIF generation |
-| pytest | Numerical validation |
-
-## 🚀 Run it yourself
-
-**1. Clone the repository**
+### Installation
 
 ```bash
 git clone https://github.com/reverse-wink/wave-imaging.git
+
 cd wave-imaging
-```
 
-**2. Create and activate a virtual environment**
-
-```bash
 python -m venv .venv
 ```
 
-Windows:
+Activate the environment:
+
+**Windows (PowerShell)**
 
 ```powershell
 .venv\Scripts\Activate.ps1
 ```
 
-macOS / Linux:
+**Linux / macOS**
 
 ```bash
 source .venv/bin/activate
 ```
 
-**3. Install dependencies**
+Install the project:
 
 ```bash
 python -m pip install -e ".[dev]"
 ```
 
-**4. Run an experiment**
+### Run an experiment
 
 ```bash
 python experiments/01_waves.py
 ```
 
-Other experiments are available in the `experiments/` directory.
+Other experiments:
 
-**5. Run the test suite**
+```bash
+python experiments/02_circle_scattering.py
+python experiments/03_tissue_scattering.py
+python experiments/04_inverse_imaging.py
+python experiments/05_linear_sampling.py
+```
+
+Run the tests:
 
 ```bash
 pytest -v
 ```
 
-## 🗂️ Project structure
+---
+
+# 10. Project structure
 
 ```text
 wave-imaging/
@@ -243,52 +439,63 @@ wave-imaging/
 │   ├── 04_inverse_imaging.py
 │   └── 05_linear_sampling.py
 │
-├── docs/
-│   └── assets/              # README visualisations
+├── src/
+│   └── wave_imaging/
+│       ├── grid.py
+│       ├── waves.py
+│       ├── forward/
+│       │   ├── circle.py
+│       │   └── tissue.py
+│       └── inverse/
+│           ├── reconstruction.py
+│           ├── regularization.py
+│           └── sampling.py
 │
-├── src/wave_imaging/
-│   ├── grid.py
-│   ├── waves.py
-│   ├── forward/
-│   │   ├── circle.py
-│   │   └── tissue.py
-│   └── inverse/
-│       ├── reconstruction.py
-│       ├── regularization.py
-│       └── sampling.py
+├── docs/
+│   └── assets/
 │
 ├── tests/
+│
 └── pyproject.toml
 ```
 
-## ✅ Numerical validation
+---
 
-The test suite contains **23 tests**, covering:
+# 11. Validation
 
-- Helmholtz wave behaviour and wavelength conversion.
-- Sound-soft and sound-hard boundary conditions.
-- Optical theorem and reciprocity.
-- Born approximation accuracy.
+A numerical simulation is only useful if its results can be checked.
+
+The project includes **23 automated tests**, covering:
+
+- Wave propagation and wavelength relationships.
+- Circular scattering and boundary conditions.
+- Reciprocity and the optical theorem.
+- Born approximation behaviour.
 - Lippmann–Schwinger forward modelling.
-- Tikhonov regularization and Morozov discrepancy.
-- Inverse reconstruction and Linear Sampling behaviour.
+- Regularisation and inverse reconstruction.
+- Linear Sampling Method behaviour.
 
-The recorded final test run passed all 23 tests.
-
-## ⚠️ Scope and limitations
-
-This project implements a **synthetic 2D scalar acoustic model**. It is not a complete 3D medical-ultrasound simulator.
-
-The phantom and measurements are synthetic. Real transducer physics, patient data, and clinical diagnosis are outside the scope of this project.
+\<sub>Recorded test result: 23 passed.\</sub>
 
 ---
 
-<div align="center">
+# 12. Scope
 
-### 🌊 FROM WAVES. TO ECHOES. TO HIDDEN STRUCTURES.
+This is a computational exploration of two-dimensional scalar acoustic scattering and inverse imaging.
 
-**wave-imaging**
+The phantom and measurements are synthetic. The project is not a complete three-dimensional medical ultrasound simulator, and its results are not intended for clinical diagnosis.
 
-*A computational exploration of acoustic scattering and inverse problems.*
+---
 
-</div>
+\<p align="center">
+&#x20; \<br/>
+&#x20; \<strong>🌊 FROM WAVES.\</strong>
+&#x20; \<br/>
+&#x20; \<strong>TO ECHOES.\</strong>
+&#x20; \<br/>
+&#x20; \<strong>TO HIDDEN STRUCTURES.\</strong>
+&#x20; \<br/>\<br/>
+&#x20; A computational exploration of acoustic scattering and inverse problems.
+&#x20; \<br/>
+&#x20; \<sub>Built with Python · NumPy · SciPy\</sub>
+\</p>
