@@ -104,51 +104,52 @@ flowchart TD
 
 The implementation uses the time-harmonic convention
 
-$$
-p(\mathbf{x},t)=\operatorname{Re}\!\left[u(\mathbf{x})e^{-i\omega t}\right].
-$$
+<p align="center">
+  <img src="docs/assets/equations/time-harmonic.svg" alt="Time-harmonic pressure convention: p of x and t equals the real part of u of x times e to the minus i omega t." width="560">
+</p>
 
 In a homogeneous source-free region, the complex field satisfies the Helmholtz equation:
 
-$$
-(\Delta+k^2)u=0,
-\qquad k=\frac{\omega}{c_0}=\frac{2\pi f}{c_0}=\frac{2\pi}{\lambda}.
-$$
+<p align="center">
+  <img src="docs/assets/equations/helmholtz.svg" alt="Helmholtz equation and wavenumber, k equals omega over c zero equals two pi f over c zero equals two pi over lambda." width="760">
+</p>
 
-Here, $u$ is the complex acoustic field, $k$ is the background wavenumber, $f$ is frequency, $c_0$ is background sound speed, and $\lambda$ is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
+Here, `u` is the complex acoustic field, `k` is the background wavenumber, `f` is frequency, c₀ is background sound speed, and λ is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
+
+The displayed equations are included as local SVG assets in `docs/assets/equations/`, so they remain readable in GitHub and Markdown viewers that do not render LaTeX math.
 
 <details>
 <summary><strong>Expand: contrast and the Lippmann–Schwinger model</strong></summary>
 
 For the project's constant-density, variable-sound-speed model, the contrast is
 
-$$
-m(\mathbf{x})=\left(\frac{c_0}{c(\mathbf{x})}\right)^2-1.
-$$
+<p align="center">
+  <img src="docs/assets/equations/contrast.svg" alt="Acoustic contrast m of x equals c zero over c of x squared minus one." width="490">
+</p>
 
 The inhomogeneous Helmholtz equation becomes
 
-$$
-\left[\Delta+k^2(1+m(\mathbf{x}))\right]u(\mathbf{x})=0.
-$$
+<p align="center">
+  <img src="docs/assets/equations/inhomogeneous-helmholtz.svg" alt="Inhomogeneous Helmholtz equation." width="680">
+</p>
 
 The total field is the sum of incident and scattered fields:
 
-$$
-u(\mathbf{x})=u^{\mathrm{inc}}(\mathbf{x})+u^{\mathrm{sc}}(\mathbf{x}).
-$$
+<p align="center">
+  <img src="docs/assets/equations/total-field.svg" alt="Total field equals incident field plus scattered field." width="610">
+</p>
 
-The two-dimensional outgoing Green's function under the $e^{-i\omega t}$ convention is
+The two-dimensional outgoing Green's function under the `e^(−iωt)` convention is
 
-$$
-\Phi_k(\mathbf{x},\mathbf{y})=\frac{i}{4}H_0^{(1)}\!\left(k\lVert\mathbf{x}-\mathbf{y}\rVert\right),
-$$
+<p align="center">
+  <img src="docs/assets/equations/green-function.svg" alt="Two-dimensional outgoing Helmholtz Green function." width="720">
+</p>
 
-where $H_0^{(1)}$ is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is
+where H₀⁽¹⁾ is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is
 
-$$
-u(\mathbf{x})=u^{\mathrm{inc}}(\mathbf{x})+k^2\int_D\Phi_k(\mathbf{x},\mathbf{y})m(\mathbf{y})u(\mathbf{y})\,d\mathbf{y}.
-$$
+<p align="center">
+  <img src="docs/assets/equations/lippmann-schwinger.svg" alt="Lippmann Schwinger volume integral equation." width="880">
+</p>
 
 The integral equation uses the **total internal field** in the scattering interaction, so it includes multiple scattering within the chosen scalar model. In code, the integral is discretised over grid cells and the resulting finite-dimensional system is solved numerically. This is a numerical solution of the discrete system—not an exact solution of the continuous equation.
 
@@ -159,8 +160,8 @@ The integral equation uses the **total internal field** in the scattering intera
 
 For an ideal circular obstacle, the field is represented using a Fourier–Bessel (Mie-series) expansion. Two boundary conditions are considered:
 
-- **Sound-soft / Dirichlet:** $u=0$ on the obstacle boundary $\partial D$.
-- **Sound-hard / Neumann:** $\partial u/\partial n=0$ on $\partial D$.
+- **Sound-soft / Dirichlet:** `u = 0` on the obstacle boundary `∂D`.
+- **Sound-hard / Neumann:** `∂u/∂n = 0` on `∂D`.
 
 The circular solver provides an analytical-series reference for checking scattering fields and far-field calculations. Its modal truncation is a numerical choice and is assessed through a dedicated penetrable-cylinder comparison.
 
@@ -183,27 +184,27 @@ The circular solver provides an analytical-series reference for checking scatter
 
 The linearised reconstruction is written schematically as
 
-$$
-Am\approx b,
-$$
+<p align="center">
+  <img src="docs/assets/equations/linear-system.svg" alt="Linearised inverse problem A m approximately equals b." width="250">
+</p>
 
-where $m$ is the discretised real-valued contrast, $A$ maps contrast to complex measurements, and $b$ contains the measured data. Complex systems are converted to a real-stacked system by stacking their real and imaginary parts.
+where `m` is the discretised real-valued contrast, `A` maps contrast to complex measurements, and `b` contains the measured data. Complex systems are converted to a real-stacked system by stacking their real and imaginary parts.
 
 Tikhonov regularisation solves
 
-$$
-m_\alpha=\underset{m}{\operatorname{argmin}}\left(\lVert Am-b\rVert_2^2+\alpha\lVert Wm\rVert_2^2\right).
-$$
+<p align="center">
+  <img src="docs/assets/equations/tikhonov.svg" alt="Tikhonov regularised least-squares minimisation." width="710">
+</p>
 
 The project includes Morozov discrepancy selection with an explicit feasibility flag, L-curve selection, and two Tikhonov solution routes. The augmented least-squares route avoids explicitly forming normal equations.
 
 The genuine isotropic TV solver minimises an objective of the form
 
-$$
-\frac{1}{2}\lVert Am-b\rVert_2^2+\lambda_{\mathrm{TV}}\lVert\nabla m\rVert_{2,1},
-$$
+<p align="center">
+  <img src="docs/assets/equations/tv-objective.svg" alt="Isotropic two-dimensional total variation objective." width="630">
+</p>
 
-where $\lVert\nabla m\rVert_{2,1}$ penalises spatial gradients. The Chambolle–Pock implementation uses power-iteration scaling for its step sizes on the real-stacked operator. This is distinct from the magnitude-weighted IRLS baseline.
+where `‖∇m‖₂,₁` penalises spatial gradients. The Chambolle–Pock implementation uses power-iteration scaling for its step sizes on the real-stacked operator. This is distinct from the magnitude-weighted IRLS baseline.
 
 ## 📊 Numerical validation
 
@@ -212,18 +213,18 @@ The repository now includes targeted checks against analytical solutions, symmet
 | Audit | Recorded result | What it supports |
 |:--|:--|:--|
 | Penetrable-cylinder reference | Relative far-field error **0.0017–0.0095** across tested grids (`n_points` 31–61) | Agreement of `tissue_far_field()` with an independent Fourier–Bessel series for the tested circular case. |
-| Richmond self-cell comparison | **0.41%–1.44%** relative difference for $kh\in[0.3,2.4]$ at $k=6$ | Comparison of the equal-area-disk diagonal correction with an 8-fold symmetric square-cell integral. |
-| Reciprocity audit | Approximately **$2.9\times10^{-16}$ to $5.4\times10^{-16}$** | Reciprocity residuals for the tested symmetric penetrable-disk configurations. |
-| Born vs. Lippmann–Schwinger | Relative difference approximately **0.188** at $k=3$, $a=0.5$, $m=0.2$ | A concrete example of the difference between a first-order model and multiple-scattering simulation. |
-| Multi-frequency TV benchmark | TV: relative $L^2$ error **0.394**, support IoU **0.84**; the tested Morozov Tikhonov choice was infeasible and had relative error **11.48** | A controlled synthetic benchmark where feasibility tracking exposed a poor Tikhonov result. |
-| Aperture comparison | Full $360^\circ$: **0.394 / 0.84**; limited $180^\circ$: **0.408 / 0.75** (relative $L^2$ error / IoU) | Behaviour for one tested full- versus limited-aperture configuration. |
+| Richmond self-cell comparison | **0.41%–1.44%** relative difference for `kh ∈ [0.3, 2.4]` at `k = 6` | Comparison of the equal-area-disk diagonal correction with an 8-fold symmetric square-cell integral. |
+| Reciprocity audit | Approximately **2.9 × 10⁻¹⁶ to 5.4 × 10⁻¹⁶** | Reciprocity residuals for the tested symmetric penetrable-disk configurations. |
+| Born vs. Lippmann–Schwinger | Relative difference approximately **0.188** at `k = 3`, `a = 0.5`, `m = 0.2` | A concrete example of the difference between a first-order model and multiple-scattering simulation. |
+| Multi-frequency TV benchmark | TV: relative L² error **0.394**, support IoU **0.84**; the tested Morozov Tikhonov choice was infeasible and had relative error **11.48** | A controlled synthetic benchmark where feasibility tracking exposed a poor Tikhonov result. |
+| Aperture comparison | Full 360°: **0.394 / 0.84**; limited 180°: **0.408 / 0.75** (relative L² error / IoU) | Behaviour for one tested full- versus limited-aperture configuration. |
 
 <sub>These are configuration-specific numerical results, not universal accuracy guarantees. The reports contain the experiment settings and additional metrics.</sub>
 
 ### Additional forward sensitivity checks
 
-- **Variable-density sensitivity proxy:** at $k=3$, a smooth perturbation changed the scattered field by **20.9%**; a sharp core contrast change from 0.20 to 0.50 for $R\leq0.22$ changed it by **52.7%**. This is a sensitivity study, not a full variable-density Lippmann–Schwinger implementation.
-- **Complex-wavenumber attenuation check:** for the tested setup, the scattered-field norm changed from **0.2502** at $k=3+0i$ to **0.1587** at $k=3+0.15i$, consistent with the selected causal attenuation convention. This is not yet a complete frequency-dependent tissue-absorption model.
+- **Variable-density sensitivity proxy:** at `k = 3`, a smooth perturbation changed the scattered field by **20.9%**; a sharp core contrast change from 0.20 to 0.50 for `R ≤ 0.22` changed it by **52.7%**. This is a sensitivity study, not a full variable-density Lippmann–Schwinger implementation.
+- **Complex-wavenumber attenuation check:** for the tested setup, the scattered-field norm changed from **0.2502** at `k = 3 + 0i` to **0.1587** at `k = 3 + 0.15i`, consistent with the selected causal attenuation convention. This is not yet a complete frequency-dependent tissue-absorption model.
 - **Grid refinement audit:** records refinement behaviour and staircase-discretisation variation alongside reciprocity and Born-versus-Lippmann–Schwinger comparisons.
 
 ### Benchmark reports
@@ -314,6 +315,7 @@ wave-imaging/
 ├── docs/
 │   ├── math_contract_2d.md
 │   └── assets/
+│       └── equations/   # locally rendered SVG equations for README display
 ├── src/wave_imaging/
 │   ├── grid.py
 │   ├── waves.py
@@ -343,7 +345,7 @@ wave-imaging/
 
 - **Two-dimensional scalar model:** no volumetric 3D reconstruction, elastic waves or full vector-acoustic physics.
 - **Synthetic data:** phantoms and measurements are generated computationally; they are not calibrated patient data or measured organ scans.
-- **Constant-density core model:** the full variable-density operator involving $\nabla(\rho^{-1})\cdot\nabla p$ remains future work. The current density-related experiment is a sensitivity check.
+- **Constant-density core model:** the full variable-density operator involving `∇(ρ⁻¹) · ∇p` remains future work. The current density-related experiment is a sensitivity check.
 - **Simplified attenuation:** the complex-wavenumber check demonstrates a selected decay convention, not a complete frequency-dependent absorption law.
 - **Idealised acquisition:** finite transducer elements, pulse bandwidth, directivity, probe response, coupling, calibration and full beamforming are not comprehensively modelled.
 - **Discretisation and scale:** the Lippmann–Schwinger system is discretised; dense matrices constrain practical grid size and runtime.
