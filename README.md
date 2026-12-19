@@ -106,21 +106,21 @@ flowchart TD
 
 The implementation uses the time convention below. This choice fixes the signs and outgoing-wave convention used throughout the mathematical model.
 
-```math
-p(\mathbf{x},t)=\operatorname{Re}\!\left\{u(\mathbf{x})e^{-i\omega t}\right\}.
-```
+$$
+p(\mathbf{x},t)=\operatorname{Re}\left\{u(\mathbf{x})e^{-i\omega t}\right\}
+$$
 
 For a homogeneous, source-free background, the complex field satisfies the Helmholtz equation:
 
-```math
+$$
 \Delta u(\mathbf{x})+k_0^2u(\mathbf{x})=0,\qquad \mathbf{x}\notin\overline{D}.
-```
+$$
 
 The background wavenumber is related to frequency, sound speed and wavelength by
 
-```math
+$$
 k_0=\frac{\omega}{c_0}=\frac{2\pi f}{c_0}=\frac{2\pi}{\lambda}.
-```
+$$
 
 Here, `u` is the complex acoustic field, `k₀` is the background wavenumber, `ω` is angular frequency, `f` is frequency, `c₀` is background sound speed, and `λ` is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
 
@@ -128,46 +128,46 @@ Here, `u` is the complex acoustic field, `k₀` is the background wavenumber, `�
 
 The total field is the sum of the incident and scattered fields:
 
-```math
+$$
 u(\mathbf{x})=u^{\mathrm{inc}}(\mathbf{x})+u^{\mathrm{sc}}(\mathbf{x}).
-```
+$$
 
 For a plane wave travelling in direction `d = (cos α, sin α)`, the incident field is
 
-```math
+$$
 u^{\mathrm{inc}}(\mathbf{x};\mathbf{d})=\exp\!\left(ik_0\,\mathbf{x}\cdot\mathbf{d}\right).
-```
+$$
 
 ### Penetrable media and contrast
 
 For the project's constant-density, variable-sound-speed model, the material is represented by the contrast
 
-```math
+$$
 m(\mathbf{x})=\left(\frac{c_0}{c(\mathbf{x})}\right)^2-1.
-```
+$$
 
 With this definition, the inhomogeneous Helmholtz equation is
 
-```math
+$$
 \left[\Delta+k_0^2\bigl(1+m(\mathbf{x})\bigr)\right]u(\mathbf{x})=0.
-```
+$$
 
 The two-dimensional outgoing Green's function under the `exp(−iωt)` convention is
 
-```math
+$$
 \Phi_{k_0}(\mathbf{x},\mathbf{y})=\frac{i}{4}H_0^{(1)}\!\left(k_0\lVert\mathbf{x}-\mathbf{y}\rVert\right),
-```
+$$
 
 where `H₀⁽¹⁾` is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is
 
-```math
+$$
 \begin{aligned}
 u(\mathbf{x})
 &=u^{\mathrm{inc}}(\mathbf{x})\\
 &\quad+k_0^2\int_D
 \Phi_{k_0}(\mathbf{x},\mathbf{y})m(\mathbf{y})u(\mathbf{y})\,d\mathbf{y}.
 \end{aligned}
-```
+$$
 
 The integral equation uses the **total internal field** in the scattering interaction, so it accounts for repeated interactions within the chosen scalar model. In code, the integral is discretised over grid cells and the resulting finite-dimensional system is solved numerically. This is a numerical solution of the discrete system—not an exact solution of the continuous equation.
 
@@ -179,15 +179,15 @@ For an ideal circular obstacle of radius `a`, the field is represented with a Fo
 
 **Sound-soft (Dirichlet) circle**
 
-```math
+$$
  a_n^{\mathrm{soft}}=-i^n\frac{J_n(k_0a)}{H_n^{(1)}(k_0a)}.
-```
+$$
 
 **Sound-hard (Neumann) circle**
 
-```math
+$$
  a_n^{\mathrm{hard}}=-i^n\frac{J_n'(k_0a)}{{H_n^{(1)}}'(k_0a)}.
-```
+$$
 
 Here, `Jₙ` is the Bessel function of the first kind and `Hₙ⁽¹⁾` is the Hankel function of the first kind. The code checks the corresponding boundary conditions and uses circular solutions as reference cases for scattering and far-field calculations.
 
@@ -195,20 +195,20 @@ Here, `Jₙ` is the Bessel function of the first kind and `Hₙ⁽¹⁾` is the 
 
 The full Lippmann–Schwinger equation contains the unknown total field inside the integral. Under a weak-scattering approximation, the first-order Born model replaces that internal field by the incident field:
 
-```math
+$$
 u(\mathbf{y})\approx u^{\mathrm{inc}}(\mathbf{y}).
-```
+$$
 
 The resulting scattered field is linear in the contrast:
 
-```math
+$$
 \begin{aligned}
 u^{\mathrm{sc}}(\mathbf{x})
 &\approx k_0^2\int_D
 \Phi_{k_0}(\mathbf{x},\mathbf{y})m(\mathbf{y})
 \,u^{\mathrm{inc}}(\mathbf{y})\,d\mathbf{y}.
 \end{aligned}
-```
+$$
 
 This makes the inverse problem easier to formulate, but the approximation can lose accuracy when contrast or multiple-scattering effects become significant.
 
@@ -229,13 +229,13 @@ This makes the inverse problem easier to formulate, but the approximation can lo
 
 The linearised reconstruction is written as
 
-```math
+$$
 A_{\mathbb{R}}\mathbf{m}\approx\mathbf{b}_{\mathbb{R}},
-```
+$$
 
 where `m` is the discretised real-valued contrast, `A` maps contrast to complex measurements, and `b` contains the measured data. The complex system is converted to a real-valued system by stacking real and imaginary parts:
 
-```math
+$$
 \begin{aligned}
 A_{\mathbb{R}}
 &=\begin{bmatrix}
@@ -249,37 +249,37 @@ A_{\mathbb{R}}
 \operatorname{Im}(\mathbf{b})
 \end{bmatrix}.
 \end{aligned}
-```
+$$
 
 ### Tikhonov regularisation
 
 The regularised reconstruction minimises a data-misfit term together with a penalty term:
 
-```math
+$$
 \begin{aligned}
 \mathbf{m}_{\alpha}
 &=\underset{\mathbf{m}\in\mathbb{R}^{N}}{\operatorname{arg\,min}}\\
 &\quad\left\lVert A_{\mathbb{R}}\mathbf{m}-\mathbf{b}_{\mathbb{R}}\right\rVert_2^2
 +\alpha\left\lVert W\mathbf{m}\right\rVert_2^2.
 \end{aligned}
-```
+$$
 
 Here, `W` defines the regularisation operator and `α` controls the trade-off between data fit and stability. The corresponding normal equations are
 
-```math
+$$
 \left(A_{\mathbb{R}}^{T}A_{\mathbb{R}}+\alpha W^{T}W\right)\mathbf{m}_{\alpha}
 =A_{\mathbb{R}}^{T}\mathbf{b}_{\mathbb{R}}.
-```
+$$
 
 For the identity penalty `W = I`, an SVD of the real-stacked forward operator gives the familiar filter factors
 
-```math
+$$
 f_j(\alpha)=\frac{\sigma_j}{\sigma_j^2+\alpha}.
-```
+$$
 
 The project supports both a normal-equation route and an augmented least-squares route. The latter solves the stacked system without explicitly forming the normal equations:
 
-```math
+$$
 \begin{bmatrix}
 A_{\mathbb{R}}\\
 \sqrt{\alpha}W
@@ -290,7 +290,7 @@ A_{\mathbb{R}}\\
 \mathbf{b}_{\mathbb{R}}\\
 \mathbf{0}
 \end{bmatrix}.
-```
+$$
 
 This can be numerically preferable for ill-conditioned problems.
 
@@ -298,9 +298,9 @@ This can be numerically preferable for ill-conditioned problems.
 
 The Morozov discrepancy principle selects a parameter whose residual is consistent with the estimated noise level:
 
-```math
+$$
 \left\lVert A_{\mathbb{R}}\mathbf{m}_{\alpha}-\mathbf{b}_{\mathbb{R}}\right\rVert_2\approx\tau\delta,
-```
+$$
 
 where `δ` is the estimated noise norm and `τ` is a safety factor. The implementation records whether the target is feasible within the tested residual bracket. L-curve selection is also implemented using the log-residual/log-solution-norm curve and an interior curvature estimate.
 
@@ -308,13 +308,13 @@ where `δ` is the estimated noise norm and `τ` is a safety factor. The implemen
 
 For piecewise-smooth or piecewise-constant 2D contrast fields, the Chambolle–Pock solver minimises an isotropic TV objective:
 
-```math
+$$
 \begin{aligned}
 \underset{\mathbf{m}}{\operatorname{minimize}}\quad
 &\frac{1}{2}\left\lVert A_{\mathbb{R}}\mathbf{m}-\mathbf{b}_{\mathbb{R}}\right\rVert_2^2\\
 &+\lambda_{\mathrm{TV}}\left\lVert\nabla\mathbf{m}\right\rVert_{2,1}.
 \end{aligned}
-```
+$$
 
 The discrete isotropic gradient penalty sums the Euclidean magnitude of the horizontal and vertical finite differences at each pixel. The implementation uses power-iteration scaling for the primal/dual step sizes. This is a genuine spatial-gradient TV method and is distinct from the magnitude-weighted IRLS baseline.
 
@@ -322,15 +322,15 @@ The discrete isotropic gradient penalty sums the Euclidean magnitude of the hori
 
 The Linear Sampling Method is used for qualitative shape detection. For each sampling point `z`, it solves a regularised far-field equation of the form
 
-```math
+$$
 F g_{\mathbf{z}}\approx\Phi_{\infty}(\cdot,\mathbf{z}),
-```
+$$
 
 and evaluates the indicator
 
-```math
+$$
 I(\mathbf{z})=\frac{1}{\lVert g_{\mathbf{z}}\rVert_2}.
-```
+$$
 
 The indicator helps identify candidate points in the scatterer's support. It is a shape indicator, not a quantitative estimate of sound speed, density or other material parameters.
 
