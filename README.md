@@ -6,354 +6,325 @@
 
 **Send acoustic waves. Study their echoes. Reconstruct what lies beneath.**
 
-<img src="docs/assets/wave-propagation.gif" width="88%" alt="Animated acoustic wave propagation" />
+<p>
+  <img src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white" alt="Python 3.10+">
+  <img src="https://img.shields.io/badge/NumPy-1.24%2B-013243?logo=numpy&logoColor=white" alt="NumPy">
+  <img src="https://img.shields.io/badge/SciPy-1.11%2B-8CAAE6?logo=scipy&logoColor=white" alt="SciPy">
+  <img src="https://img.shields.io/badge/Matplotlib-visualization-11557C" alt="Matplotlib">
+  <img src="https://img.shields.io/badge/Tests-pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest">
+</p>
 
-**2D ACOUSTIC SCATTERING · INVERSE IMAGING · SCIENTIFIC COMPUTING**
+[Explore the simulations](#-explore-the-simulations) · [How it works](#-how-it-works) · [Validation](#-numerical-validation) · [Run locally](#-run-locally)
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
-![NumPy](https://img.shields.io/badge/NumPy-Numerical_Computing-013243?logo=numpy)
-![SciPy](https://img.shields.io/badge/SciPy-Scientific_Computing-8CAAE6)
-![Matplotlib](https://img.shields.io/badge/Matplotlib-Visualisation-11557C)
+<img src="docs/assets/wave-propagation.gif" alt="Acoustic wave propagation across a two-dimensional domain" width="820">
 
-[Explore the simulations](#-explore-the-project) · [How it works](#-how-the-problem-works) · [Run it locally](#-run-the-project)
+<sub>2D ACOUSTIC SCATTERING · INVERSE IMAGING · SCIENTIFIC COMPUTING</sub>
 
 </div>
 
 ---
+
+> **Scope:** Wave Imaging is a computational study of two-dimensional scalar acoustic scattering and inverse imaging. It uses synthetic phantoms and simulated measurements. It is not a clinical ultrasound system, a diagnostic tool, or a three-dimensional medical-imaging product.
 
 ## The idea
 
-Imagine you are looking at a sealed object. You cannot see what is inside, but you can send sound waves towards it and measure the echoes that come back.
+Imagine a sealed object. You cannot see what is inside, but you can send sound waves towards it and measure the echoes that return.
 
-Those echoes are not random. Their patterns carry information about the shape and material properties of whatever the waves encountered.
+Those echoes carry information about the shape and material properties of the object. The challenge is to work backwards from the measurements and estimate the hidden structure.
 
-**Wave Imaging explores whether we can use those measurements to recover the hidden structure.**
+Wave Imaging brings together two connected problems:
+
+| Forward scattering | Inverse imaging |
+|:--|:--|
+| **Known object → predicted waves** | **Measured waves → estimated object** |
+| Simulate how a material scatters an incident acoustic field. | Infer the material contrast or the support of an unknown scatterer. |
+
+The central question is not simply whether an image can be produced. It is whether the forward model, numerical discretisation and inverse method are accurate enough for the reconstruction to be meaningful.
+
+## 🧭 Explore the simulations
+
+The experiments move from elementary wave fields to scattering, reconstruction and numerical verification.
+
+<table>
+  <tr>
+    <td width="50%">
+      <a href="experiments/01_waves.py"><strong>01 · Waves in motion</strong></a><br>
+      Plane waves, point sources, wavelength and phase.<br><br>
+      <img src="docs/assets/wave-fields.png" alt="Plane-wave and point-source fields" width="100%">
+    </td>
+    <td width="50%">
+      <a href="experiments/02_circle_scattering.py"><strong>02 · Circular scattering</strong></a><br>
+      Diffraction by ideal sound-soft and sound-hard obstacles.<br><br>
+      <img src="docs/assets/circle-scattering.png" alt="Scattering by a circular obstacle" width="100%">
+    </td>
+  </tr>
+  <tr>
+    <td width="50%">
+      <a href="experiments/03_tissue_scattering.py"><strong>03 · Heterogeneous media</strong></a><br>
+      Compare the Born approximation with the Lippmann–Schwinger model.<br><br>
+      <img src="docs/assets/tissue-born-vs-exact.png" alt="Born and Lippmann–Schwinger tissue field comparison" width="100%">
+    </td>
+    <td width="50%">
+      <a href="experiments/04_inverse_imaging.py"><strong>04 · Inverse reconstruction</strong></a><br>
+      Reconstruct a synthetic contrast distribution from noisy measurements.<br><br>
+      <img src="docs/assets/reconstruction.png" alt="Synthetic inverse-scattering reconstruction" width="100%">
+    </td>
+  </tr>
+</table>
 
 <div align="center">
-<img src="docs/assets/wave-fields.png" width="92%" alt="Acoustic wave fields in a two-dimensional domain" />
-<sub>Wave fields contain clues about the geometry and material properties of the region they travel through.</sub>
+  <a href="experiments/05_linear_sampling.py"><strong>05 · Linear Sampling Method</strong></a><br>
+  A qualitative indicator for locating a scatterer's support.
+  <br><br>
+  <img src="docs/assets/linear-sampling.png" alt="Linear Sampling Method shape indicator" width="78%">
 </div>
 
-The project brings together two connected problems:
+## 🔄 How it works
 
-- **Forward scattering:** Start with a known object and predict the waves it produces.
-- **Inverse imaging:** Start with measured waves and estimate the unknown object or material.
-
-The interesting part is connecting the two: building a forward model accurate enough to trust, then using it to solve an inverse problem that is naturally sensitive to noise and modelling errors.
-
-## 🧭 Explore the project
-
-The experiments follow the journey from simple wave behaviour to reconstruction.
+The forward and inverse stages are kept separate. This allows the project to generate synthetic measurements, introduce controlled noise, and reconstruct using a different grid or model.
 
 ```mermaid
 flowchart TD
-    A["🌊 Wave propagation"] --> B["⭕ Circular obstacle scattering"]
-    B --> C["🧩 Heterogeneous material"]
-    C --> D["📡 Synthetic measurements"]
-    D --> E["🔍 Inverse reconstruction"]
-    E --> F["🎯 Shape and contrast estimation"]
+    A[Define a 2D material contrast] --> B[Choose incident waves]
+    B --> C[Forward scattering model]
+    C --> D[Sample fields at receiver locations]
+    D --> E[Add controlled measurement noise]
+    E --> F[Build the inverse problem]
+    F --> G[Tikhonov / Born / BIM]
+    F --> H[Spatial TV reconstruction]
+    F --> I[Linear Sampling indicator]
+    G --> J[Estimated contrast]
+    H --> J
+    I --> K[Qualitative shape estimate]
+    C --> L[Analytical and numerical audits]
+    L --> M[Validation reports]
 ```
 
-### 1. Waves in motion
+## 🧠 How the physics is modelled
 
-Start with plane waves and point sources in a two-dimensional domain. The goal is to understand how the field changes across space and how wavelength, frequency and wave speed are related.
-
-<div align="center">
-<img src="docs/assets/wave-propagation.gif" width="86%" alt="Wave propagation animation" />
-<sub>A wave field evolving through space.</sub>
-</div>
-
-For a homogeneous source-free region, a time-harmonic acoustic field satisfies the Helmholtz equation:
+The implementation uses the time-harmonic convention
 
 $$
-\Delta u + k^2u = 0,
-\qquad
-k = \frac{2\pi}{\lambda} = \frac{2\pi f}{c}.
+p(\mathbf{x},t)=\operatorname{Re}\!\left[u(\mathbf{x})e^{-i\omega t}\right].
 $$
 
-Here, $u$ is the wave field, $k$ is the wavenumber, $\lambda$ is the wavelength, $f$ is frequency and $c$ is the wave speed.
-
-### 2. When a wave meets an obstacle
-
-Introduce a circular obstacle and the field changes: part of the wave is scattered by the boundary. The total field is the sum of the incident and scattered fields:
+In a homogeneous source-free region, the complex field satisfies the Helmholtz equation:
 
 $$
-u = u_{\mathrm{inc}} + u_{\mathrm{sc}}.
+(\Delta+k^2)u=0,
+\qquad k=\frac{\omega}{c_0}=\frac{2\pi f}{c_0}=\frac{2\pi}{\lambda}.
 $$
 
-We study two idealised boundary conditions:
+Here, $u$ is the complex acoustic field, $k$ is the background wavenumber, $f$ is frequency, $c_0$ is background sound speed, and $\lambda$ is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
 
-- **Sound-soft (Dirichlet):** the field vanishes on the obstacle boundary, $u=0$ on $\partial D$.
-- **Sound-hard (Neumann):** the normal derivative vanishes, $\partial u/\partial n=0$ on $\partial D$.
+<details>
+<summary><strong>Expand: contrast and the Lippmann–Schwinger model</strong></summary>
 
-<div align="center">
-<img src="docs/assets/circle-diffraction.gif" width="86%" alt="Wave diffraction around a circular obstacle" />
-<br/>
-<img src="docs/assets/circle-scattering.png" width="92%" alt="Circular obstacle scattering results" />
-<sub>Scattering by a circular obstacle, including diffraction around its boundary.</sub>
-</div>
-
-For circular geometries, a Fourier–Bessel (Mie-series) formulation provides a reference solution. The implementation is also checked against physical and symmetry properties such as reciprocity and the two-dimensional optical theorem.
-
-### 3. Waves inside a heterogeneous material
-
-A more complicated target can contain several regions with different acoustic properties. Waves interact with these variations, and scattering from one part of the material can influence the field elsewhere.
-
-<div align="center">
-<img src="docs/assets/tissue-wave.gif" width="88%" alt="Wave propagation through a heterogeneous phantom" />
-<sub>Wave propagation through a synthetic heterogeneous phantom.</sub>
-</div>
-
-Two forward models are compared:
-
-**Born approximation** — a linearised, single-scattering approximation. It is useful when the contrast is weak, but it can lose accuracy when multiple scattering becomes important.
-
-**Lippmann–Schwinger formulation** — a volume integral model that accounts for interactions between the field and the inhomogeneous material.
-
-<div align="center">
-<img src="docs/assets/tissue-born-vs-exact.png" width="94%" alt="Born approximation compared with the Lippmann-Schwinger solution" />
-<sub>Comparing a linearised approximation with the full volume-model solution.</sub>
-</div>
-
-### 4. Reconstructing the hidden material
-
-Now reverse the problem. Instead of knowing the material and predicting the measurements, assume the measurements are known and the material is hidden.
-
-```mermaid
-flowchart TD
-    A["Unknown material"] --> B["Illuminate with acoustic waves"]
-    B --> C["Record scattered fields"]
-    C --> D["Form measurement data"]
-    D --> E["Apply an inverse method"]
-    E --> F["Estimate the hidden contrast"]
-```
-
-<div align="center">
-<img src="docs/assets/reconstruction.png" width="94%" alt="Inverse acoustic reconstruction" />
-<sub>Reconstruction from simulated scattered-field measurements.</sub>
-</div>
-
-This is difficult because inverse problems are often ill-conditioned: small perturbations in the measurements can create large changes in the recovered image. Noise, limited information and differences between the forward and reconstruction models can all affect the result.
-
-<div align="center">
-<img src="docs/assets/ill-posedness.png" width="90%" alt="Illustration of inverse-problem instability" />
-<sub>Why a direct inversion can be unstable.</sub>
-</div>
-
-### 5. Different ways to solve the inverse problem
-
-The project explores several approaches, each with a different role:
-
-- **Tikhonov regularisation** stabilises a least-squares reconstruction by penalising large or unstable solutions.
-- **Born Iterative Method (BIM)** repeatedly updates the material estimate using the mismatch between predicted and measured fields.
-- **Frequency-hopping BIM** uses a continuation sequence (0.6, 0.85, then 1.0 times the final frequency) to initialise and refine the estimate.
-- **Linear Sampling Method (LSM)** produces a qualitative indicator for locating an obstacle, rather than directly estimating every material parameter.
-- **IRLS TV-proxy regularisation** uses diagonal, magnitude-dependent reweighting to encourage an edge-preserving style of solution.
-
-<div align="center">
-<img src="docs/assets/linear-sampling.png" width="90%" alt="Linear Sampling Method indicator image" />
-<sub>A qualitative view of where an obstacle may be located.</sub>
-</div>
-
----
-
-## 🧠 How the problem works
-
-This section collects the main mathematical ingredients without making the project a wall of equations.
-
-### Forward model: Lippmann–Schwinger
-
-For an inhomogeneous region $D$, the total field is represented by the incident field plus the field scattered by the contrast:
+For the project's constant-density, variable-sound-speed model, the contrast is
 
 $$
-u(x) = u_{\mathrm{inc}}(x) + k^2\int_D \Phi_k(x,y)m(y)u(y)\,dy.
+m(\mathbf{x})=\left(\frac{c_0}{c(\mathbf{x})}\right)^2-1.
 $$
 
-Here, $\Phi_k(x,y)$ is the two-dimensional Helmholtz Green's function and $m(y)$ is the acoustic contrast. In the model used here, contrast is defined by
+The inhomogeneous Helmholtz equation becomes
 
 $$
-m(x)=\left(\frac{c_0}{c(x)}\right)^2-1,
+\left[\Delta+k^2(1+m(\mathbf{x}))\right]u(\mathbf{x})=0.
 $$
 
-where $c_0$ is the background wave speed and $c(x)$ is the local wave speed.
-
-### Inverse model: regularised least squares
-
-A typical Tikhonov reconstruction minimises a data-misfit term together with a regularisation term:
+The total field is the sum of incident and scattered fields:
 
 $$
-J_{\alpha}(m)=\|Am-b\|_2^2+\alpha\|Wm\|_2^2.
+u(\mathbf{x})=u^{\mathrm{inc}}(\mathbf{x})+u^{\mathrm{sc}}(\mathbf{x}).
 $$
 
-$A$ maps a candidate contrast distribution to predicted measurements, $b$ is the measured data, $W$ defines the regularisation weighting, and $\alpha$ controls the trade-off between data fit and stability. For complex-valued measurements, the corresponding normal-equation system uses the conjugate transpose of the forward operator:
+The two-dimensional outgoing Green's function under the $e^{-i\omega t}$ convention is
 
 $$
-(A^*A + \alpha W^*W)m = A^*b.
+\Phi_k(\mathbf{x},\mathbf{y})=\frac{i}{4}H_0^{(1)}\!\left(k\lVert\mathbf{x}-\mathbf{y}\rVert\right),
 $$
 
-### Choosing the regularisation parameter
-
-A regularisation parameter that is too small may leave the reconstruction sensitive to noise. One that is too large may oversmooth the estimate. Two selection rules are implemented:
-
-- **Morozov discrepancy principle:** chooses the candidate whose residual is closest to a target based on the expected noise level, $\tau\|e\|_2$.
-- **L-curve selection:** examines the log-residual versus log-solution-norm curve and selects its maximum-curvature interior point.
-
-### Making the numerical checks meaningful
-
-The project also checks properties that should hold independently of a visually convincing image:
-
-- **Reciprocity:** the scattering matrix should be approximately symmetric, $S\approx S^T$.
-- **Optical theorem:** a conservation relationship for the two-dimensional scattering model.
-- **Non-inverse-crime test:** generate observations on one grid and reconstruct on a different grid, rather than using identical discretisations for both stages.
-
----
-
-## 📊 Benchmarking and diagnostics
-
-Beyond producing reconstructions, the project compares how methods behave as the measurement noise changes.
-
-The benchmark suite includes:
-
-- Morozov-selected Tikhonov regularisation.
-- L-curve-selected Tikhonov regularisation.
-- An IRLS TV-proxy method, including dedicated regularisation-parameter sweeps.
-- Frequency-hopping BIM continuation.
-
-The multi-noise comparison uses noise fractions of **0.005, 0.02 and 0.05**, with a **32-sensor, 256-pixel ring measurement operator**. The benchmark scripts write structured CSV and JSON records, along with plots and concise analysis notes.
-
-### A numerical detail that mattered
-
-The regularisation search initially suffered from a practical scaling issue: when the forward operator was normalised by grid or pixel counts, a fixed logarithmic candidate grid could push the selected parameter against its upper bound.
-
-The candidate scale is now tied to the operator norm:
+where $H_0^{(1)}$ is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is
 
 $$
-\alpha_{\mathrm{scale}}=\|A\|_2^2.
+u(\mathbf{x})=u^{\mathrm{inc}}(\mathbf{x})+k^2\int_D\Phi_k(\mathbf{x},\mathbf{y})m(\mathbf{y})u(\mathbf{y})\,d\mathbf{y}.
 $$
 
-This makes the search more consistent with the scale of the forward operator and avoids the earlier upper-bound saturation in the tested setup.
+The integral equation uses the **total internal field** in the scattering interaction, so it includes multiple scattering within the chosen scalar model. In code, the integral is discretised over grid cells and the resulting finite-dimensional system is solved numerically. This is a numerical solution of the discrete system—not an exact solution of the continuous equation.
 
-### What gets measured?
+</details>
 
-- **Relative $\ell_2$ error:** compares the reconstruction with the known synthetic contrast, relative to the norm of the reference.
-- **Support IoU:** compares the estimated and true supports using a threshold relative to the peak amplitude.
-- **Data misfit:** measures how well the predicted measurements match the observations.
-- **Reciprocity residual:** measures the relative asymmetry of the scattering matrix.
-- **Runtime:** records the execution time for each benchmarked method.
+<details>
+<summary><strong>Expand: circular obstacles and boundary conditions</strong></summary>
 
-### Generated benchmark artifacts
+For an ideal circular obstacle, the field is represented using a Fourier–Bessel (Mie-series) expansion. Two boundary conditions are considered:
 
-The benchmark runs save reproducible outputs, including:
+- **Sound-soft / Dirichlet:** $u=0$ on the obstacle boundary $\partial D$.
+- **Sound-hard / Neumann:** $\partial u/\partial n=0$ on $\partial D$.
 
-- `ablation_summary.csv` and `ablation_summary.json` — method comparisons across noise levels.
-- `ablation_curves.png` — relative-error and support-IoU trends versus noise.
-- `irls_alpha_sweep.json` — dedicated IRLS parameter sweep for the 0.02 noise case.
-- `irls_multinoise_sweep.csv` and `irls_multinoise_best.json` — IRLS sweeps and per-noise comparisons.
-- `notes.md` — interpretation of the parameter-selection and IRLS behaviour, including caveats.
+The circular solver provides an analytical-series reference for checking scattering fields and far-field calculations. Its modal truncation is a numerical choice and is assessed through a dedicated penetrable-cylinder comparison.
 
----
+</details>
+
+## 🧰 Computational methods
+
+| Method | Role in the project | Important qualification |
+|:--|:--|:--|
+| Fourier–Bessel circular solver | Reference scattering solutions for circular obstacles | Series truncation must be checked for the parameter range. |
+| Lippmann–Schwinger solver | Discretised multiple-scattering model for heterogeneous media | Accuracy depends on quadrature, grid resolution and linear solve. |
+| Born approximation | Linear, single-scattering approximation | Most appropriate for weak scattering; can diverge from the full model as multiple scattering grows. |
+| Tikhonov regularisation | Stabilises the linear inverse problem | Supports normal-equation and augmented least-squares (`method="lstsq"`) formulations. |
+| Born Iterative Method (BIM) | Updates the internal-field approximation iteratively | Includes an experimental continuation schedule at 0.6, 0.85 and 1.0 times the target frequency; broader validation remains necessary. |
+| Linear Sampling Method (LSM) | Qualitative support/shape indicator | Not a quantitative material-property reconstruction. |
+| IRLS magnitude-weighted baseline | Diagonal, magnitude-dependent reweighting | Not spatial total variation; `solve_irls_tv_proxy()` remains a backward-compatible alias. |
+| Isotropic 2D Total Variation | Spatial-gradient regularisation using Chambolle–Pock | Implemented in `solve_tv_chambolle_pock()` and tested on synthetic cases. |
+
+### Inverse problem and regularisation
+
+The linearised reconstruction is written schematically as
+
+$$
+Am\approx b,
+$$
+
+where $m$ is the discretised real-valued contrast, $A$ maps contrast to complex measurements, and $b$ contains the measured data. Complex systems are converted to a real-stacked system by stacking their real and imaginary parts.
+
+Tikhonov regularisation solves
+
+$$
+m_\alpha=\underset{m}{\operatorname{argmin}}\left\{\lVert Am-b\rVert_2^2+\alpha\lVert Wm\rVert_2^2\right\}.
+$$
+
+The project includes Morozov discrepancy selection with an explicit feasibility flag, L-curve selection, and two Tikhonov solution routes. The augmented least-squares route avoids explicitly forming normal equations.
+
+The genuine isotropic TV solver minimises an objective of the form
+
+$$
+\frac{1}{2}\lVert Am-b\rVert_2^2+\lambda_{\mathrm{TV}}\lVert\nabla m\rVert_{2,1},
+$$
+
+where $\lVert\nabla m\rVert_{2,1}$ penalises spatial gradients. The Chambolle–Pock implementation uses power-iteration scaling for its step sizes on the real-stacked operator. This is distinct from the magnitude-weighted IRLS baseline.
+
+## 📊 Numerical validation
+
+The repository now includes targeted checks against analytical solutions, symmetry properties, refined quadrature and controlled inverse problems.
+
+| Audit | Recorded result | What it supports |
+|:--|:--|:--|
+| Penetrable-cylinder reference | Relative far-field error **0.0017–0.0095** across tested grids (`n_points` 31–61) | Agreement of `tissue_far_field()` with an independent Fourier–Bessel series for the tested circular case. |
+| Richmond self-cell comparison | **0.41%–1.44%** relative difference for $kh\in[0.3,2.4]$ at $k=6$ | Comparison of the equal-area-disk diagonal correction with an 8-fold symmetric square-cell integral. |
+| Reciprocity audit | Approximately **$2.9\times10^{-16}$ to $5.4\times10^{-16}$** | Reciprocity residuals for the tested symmetric penetrable-disk configurations. |
+| Born vs. Lippmann–Schwinger | Relative difference approximately **0.188** at $k=3$, $a=0.5$, $m=0.2$ | A concrete example of the difference between a first-order model and multiple-scattering simulation. |
+| Multi-frequency TV benchmark | TV: relative $L^2$ error **0.394**, support IoU **0.84**; the tested Morozov Tikhonov choice was infeasible and had relative error **11.48** | A controlled synthetic benchmark where feasibility tracking exposed a poor Tikhonov result. |
+| Aperture comparison | Full $360^\circ$: **0.394 / 0.84**; limited $180^\circ$: **0.408 / 0.75** (relative $L^2$ error / IoU) | Behaviour for one tested full- versus limited-aperture configuration. |
+
+<sub>These are configuration-specific numerical results, not universal accuracy guarantees. The reports contain the experiment settings and additional metrics.</sub>
+
+### Additional forward sensitivity checks
+
+- **Variable-density sensitivity proxy:** at $k=3$, a smooth perturbation changed the scattered field by **20.9%**; a sharp core contrast change from 0.20 to 0.50 for $R\leq0.22$ changed it by **52.7%**. This is a sensitivity study, not a full variable-density Lippmann–Schwinger implementation.
+- **Complex-wavenumber attenuation check:** for the tested setup, the scattered-field norm changed from **0.2502** at $k=3+0i$ to **0.1587** at $k=3+0.15i$, consistent with the selected causal attenuation convention. This is not yet a complete frequency-dependent tissue-absorption model.
+- **Grid refinement audit:** records refinement behaviour and staircase-discretisation variation alongside reciprocity and Born-versus-Lippmann–Schwinger comparisons.
+
+### Benchmark reports
+
+The reproducible runners write machine-readable results under `reports/ugp/`, including:
+
+- `penetrable_circle_exact_check.json`
+- `richmond_vs_square.json`
+- `tissue_refinement_audit.json`
+- `tissue_tv_benchmark.json`
+- `aperture_tv_check.json`
+- `variable_density_sensitivity.json`
+- `attenuation_check.json`
+- `ablation_summary.csv` / `ablation_summary.json`
+- `irls_alpha_sweep.json`, `irls_multinoise_sweep.csv`, and `irls_multinoise_best.json`
+
+The legacy multi-noise ablation uses a controlled Fredholm-like matrix operator. The newer tissue-TV and aperture runners use multi-frequency single-scattering reconstruction operators with Lippmann–Schwinger-generated observations. These benchmark families answer different questions and should not be conflated.
 
 ## 🧪 Verification
 
-The test suite covers the numerical building blocks as well as higher-level behaviour:
+The tests cover the mathematical contract, wave fields, circular scattering, tissue convergence and reciprocity audits, independent penetrable-cylinder comparison, inverse solvers, regularisation feasibility, angular reciprocity mapping, TV optimisation and sensitivity checks.
 
-- Wave relationships, Helmholtz checks and field decay.
-- Circular-scatterer boundary conditions, reciprocity and optical-theorem checks.
-- Tissue contrast regimes and comparisons between the Born and Lippmann–Schwinger models.
-- Inverse solvers, normal-equation behaviour, parameter selection, BIM and singular-value decay.
-- LSM localisation and reciprocity checks.
-- Diagnostic helpers, noise handling and benchmark-artifact generation.
-- A discretisation-mismatch test that generates observations on a **12 × 12** grid and reconstructs on an **8 × 8** grid.
+A recorded targeted validation run passed **19 tests across 13 test files**. This is a targeted test result, not a claim that every physical regime has been validated.
 
-Run the full suite with:
+Run the available test suite from the repository root. The full physics and tissue checks can take longer than the targeted run:
 
 ```powershell
+$env:PYTHONPATH = "."
 pytest -v
 ```
 
-For a faster diagnostic-focused run:
+For the targeted audit suite:
 
 ```powershell
-pytest -k "diagnostics or multinoise" -v
+$env:PYTHONPATH = "."
+pytest tests/test_math_contract.py tests/test_richmond_check.py tests/test_tissue_convergence_audit.py tests/test_penetrable_circle_exact.py tests/test_ugp_diagnostics.py tests/test_ugp_diagnostics_feasibility.py tests/test_ugp_tikhonov_solver.py tests/test_ugp_reciprocity_mapping.py tests/test_ugp_tv_solver.py tests/test_ugp_tissue_tv_benchmark.py tests/test_ugp_aperture_check.py tests/test_variable_density_check.py tests/test_attenuation_check.py -v
 ```
 
-The full physics and tissue tests—particularly the volume Lippmann–Schwinger checks—can take several minutes on a CPU. The targeted tests are useful during development; the full suite is better suited to a complete validation run.
+## 🚀 Run locally
 
----
+**Requirements:** Python 3.10+, NumPy, SciPy, Matplotlib and Pillow. Install `pytest` through the development extra to run the tests.
 
-## 🚀 Run the project
+### 1. Clone and install
 
-### Requirements
-
-- Python 3.10 or newer
-- NumPy
-- SciPy
-- Matplotlib
-- Pillow
-- pytest (for tests)
-
-### 1. Clone the repository
-
-```powershell
+```bash
 git clone https://github.com/reverse-wink/wave-imaging.git
 cd wave-imaging
-```
-
-### 2. Create and activate a virtual environment
-
-```powershell
 python -m venv .venv
-Set-ExecutionPolicy -Scope Process -ExecutionPolicy RemoteSigned
-.\.venv\Scripts\Activate.ps1
 ```
 
-### 3. Install the project
+**Windows PowerShell**
 
 ```powershell
+.\.venv\Scripts\Activate.ps1
 python -m pip install -e ".[dev]"
 ```
 
-### 4. Run the core experiments
+**macOS / Linux**
 
-```powershell
-python experiments\01_waves.py
-python experiments\02_circle_scattering.py
-python experiments\03_tissue_scattering.py
-python experiments\04_inverse_imaging.py
-python experiments\05_linear_sampling.py
+```bash
+source .venv/bin/activate
+python -m pip install -e ".[dev]"
 ```
 
-### 5. Run the benchmark suite
+### 2. Run the core experiments
 
-Set the repository root on `PYTHONPATH`, then run the benchmark scripts in the benchmark directory:
+```bash
+python experiments/01_waves.py
+python experiments/02_circle_scattering.py
+python experiments/03_tissue_scattering.py
+python experiments/04_inverse_imaging.py
+python experiments/05_linear_sampling.py
+```
+
+### 3. Run the benchmark scripts (PowerShell)
 
 ```powershell
 $env:PYTHONPATH = "."
 Get-ChildItem experiments\benchmarks\*.py | ForEach-Object { python $_.FullName }
 ```
 
-For headless plotting environments, use Matplotlib's `Agg` backend before importing `pyplot`. This is useful on systems where the Tk/Tcl GUI backend is unavailable or misconfigured.
-
----
+For headless environments, set Matplotlib's backend to `Agg` before importing `pyplot`.
 
 ## 🗂️ Project structure
 
 ```text
 wave-imaging/
-│
-├── src/
-│   └── wave_imaging/
-│       ├── grid.py
-│       ├── waves.py
-│       ├── forward/
-│       │   ├── circle.py
-│       │   └── tissue.py
-│       └── inverse/
-│           ├── reconstruction.py
-│           ├── regularization.py
-│           ├── sampling.py
-│           └── diagnostic utilities
-│
+├── docs/
+│   ├── math_contract_2d.md
+│   └── assets/
+├── src/wave_imaging/
+│   ├── grid.py
+│   ├── waves.py
+│   ├── forward/
+│   │   ├── circle.py
+│   │   └── tissue.py
+│   └── inverse/
+│       ├── reconstruction.py
+│       ├── regularization.py
+│       ├── sampling.py
+│       └── ugp_diagnostics.py
 ├── experiments/
 │   ├── 01_waves.py
 │   ├── 02_circle_scattering.py
@@ -361,49 +332,47 @@ wave-imaging/
 │   ├── 04_inverse_imaging.py
 │   ├── 05_linear_sampling.py
 │   └── benchmarks/
-│       └── ablation and parameter-sweep runners
-│
-├── reports/
-│   └── benchmark outputs (CSV, JSON, PNG and Markdown)
-│
-├── docs/
-│   └── assets/
-│
+├── reports/ugp/
+├── scripts/
+│   └── collect_audit_context.ps1
 ├── tests/
-│
 └── pyproject.toml
 ```
 
----
-
 ## ⚖️ Scope and current limitations
 
-This is a computational study of **two-dimensional scalar acoustic scattering and inverse imaging**. The phantoms and measurements are synthetic; the project is not a clinical ultrasound system or a three-dimensional medical-imaging product.
-
-A few distinctions are important when interpreting the benchmark results:
-
-1. The current multi-noise ablation and the discretisation-mismatch diagnostics use a **controlled Fredholm-like matrix operator**. They do not yet run the full tissue volume solver for every benchmark comparison.
-2. The current IRLS method is a **diagonal magnitude-weighted regularisation proxy**. It is not a full spatial total-variation solver based on gradient operators, ADMM or a proximal method.
-3. The frequency-hopping BIM stages and regularisation sweeps are useful numerical experiments, but their behaviour should be validated further on the full physical forward model before making broader claims.
-
-These boundaries are part of the project: the aim is to compare numerical methods carefully and make clear which conclusions are supported by which experiments.
+- **Two-dimensional scalar model:** no volumetric 3D reconstruction, elastic waves or full vector-acoustic physics.
+- **Synthetic data:** phantoms and measurements are generated computationally; they are not calibrated patient data or measured organ scans.
+- **Constant-density core model:** the full variable-density operator involving $\nabla(\rho^{-1})\cdot\nabla p$ remains future work. The current density-related experiment is a sensitivity check.
+- **Simplified attenuation:** the complex-wavenumber check demonstrates a selected decay convention, not a complete frequency-dependent absorption law.
+- **Idealised acquisition:** finite transducer elements, pulse bandwidth, directivity, probe response, coupling, calibration and full beamforming are not comprehensively modelled.
+- **Discretisation and scale:** the Lippmann–Schwinger system is discretised; dense matrices constrain practical grid size and runtime.
+- **Ill-posed inversion:** reconstructions depend on noise, aperture, frequency, modelling assumptions and regularisation choices.
+- **Further validation needed:** frequency continuation, higher-resolution heterogeneous phantoms and multi-seed uncertainty studies remain important next steps.
+- **Not for clinical use:** the project is a scientific-computing framework, not a diagnostic or treatment system.
 
 ## 🔭 What comes next
 
-- Run the parameter-selection and IRLS comparisons directly against the heterogeneous tissue volume solver.
-- Add limited-aperture sensor configurations, such as 180° and 240° acquisition arcs.
-- Evaluate multiple random noise realisations and report confidence intervals.
-- Explore matrix-free operators and FFT-based acceleration for larger two-dimensional grids.
-- Extend the comparison between qualitative shape recovery and quantitative contrast estimation.
+1. Complete and validate the full variable-density Lippmann–Schwinger operator, including sharp density interfaces.
+2. Extend limited-aperture studies to more arc sizes, finer grids and multi-seed confidence intervals.
+3. Expand higher-resolution tissue benchmarks and independent forward-model comparisons.
+4. Investigate matrix-free and FFT-based acceleration for larger two-dimensional problems.
+5. Strengthen uncertainty and sensitivity reporting for quantitative reconstruction.
+6. Develop a separately derived and validated 3D formulation only after the 2D foundation is sufficiently tested.
+
+## References
+
+- David Colton and Rainer Kress, *Inverse Acoustic and Electromagnetic Scattering Theory*, Applied Mathematical Sciences, Springer.
+- The repository's governing equations, sign conventions and unit assumptions are documented in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
 
 ---
 
 <div align="center">
 
-## From waves to information.
+**From waves to information.**
 
-**Wave Imaging** is an exploration of how much we can learn about a hidden structure from the waves it scatters—and how carefully we need to test the mathematics before trusting the reconstruction.
-
-<sub>Python · NumPy · SciPy · Matplotlib</sub>
+*How much can we learn about a hidden structure from the waves it scatters—and how carefully must we test the mathematics before trusting the reconstruction?*
 
 </div>
+
+> **License:** Check the repository for a `LICENSE` file before reusing or redistributing this code. If no license is present, the default copyright terms apply.
