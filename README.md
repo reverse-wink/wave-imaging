@@ -14,7 +14,7 @@
   <img src="https://img.shields.io/badge/Tests-pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest">
 </p>
 
-[Explore the simulations](#-explore-the-simulations) · [How it works](#-how-it-works) · [Validation](#-numerical-validation) · [Run locally](#-run-locally)
+[Explore the simulations](#-explore-the-simulations) · [How it works](#-how-it-works) · [Numerical validation](#-numerical-validation) · [Run locally](#-run-locally)
 
 <img src="docs/assets/wave-propagation.gif" alt="Acoustic wave propagation across a two-dimensional domain" width="820">
 
@@ -62,7 +62,7 @@ The experiments move from elementary wave fields to scattering, reconstruction a
     <td width="50%">
       <a href="experiments/03_tissue_scattering.py"><strong>03 · Heterogeneous media</strong></a><br>
       Compare the Born approximation with the Lippmann–Schwinger model.<br><br>
-      <img src="docs/assets/tissue-born-vs-exact.png" alt="Born and Lippmann–Schwinger tissue field comparison" width="100%">
+      <img src="docs/assets/tissue-born-vs-exact.png" alt="Born and Lippmann–Schwinger field comparison" width="100%">
     </td>
     <td width="50%">
       <a href="experiments/04_inverse_imaging.py"><strong>04 · Inverse reconstruction</strong></a><br>
@@ -102,113 +102,262 @@ flowchart TD
 
 ## 🧠 How the physics is modelled
 
-The implementation uses the time-harmonic convention:
+### Time-harmonic convention
 
-> **p(x, t) = Re[u(x) · e^(−iωt)]**
+The implementation uses the time convention below. This choice fixes the signs and outgoing-wave convention used throughout the mathematical model.
 
-In a homogeneous source-free region, the complex field satisfies the Helmholtz equation:
+```math
+p(\mathbf{x},t)=\operatorname{Re}\!\left\{u(\mathbf{x})e^{-i\omega t}\right\}.
+```
 
-> **∇²u + k²u = 0**  
-> **k = ω / c₀ = 2πf / c₀ = 2π / λ**
+For a homogeneous, source-free background, the complex field satisfies the Helmholtz equation:
 
-Here, `u` is the complex acoustic field, `k` is the background wavenumber, `f` is frequency, `c₀` is background sound speed, and `λ` is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
+```math
+\Delta u(\mathbf{x})+k_0^2u(\mathbf{x})=0,\qquad \mathbf{x}\notin\overline{D}.
+```
 
-<details>
-<summary><strong>Expand: contrast and the Lippmann–Schwinger model</strong></summary>
+The background wavenumber is related to frequency, sound speed and wavelength by
 
-For the project's constant-density, variable-sound-speed model, the contrast is:
+```math
+k_0=\frac{\omega}{c_0}=\frac{2\pi f}{c_0}=\frac{2\pi}{\lambda}.
+```
 
-> **m(x) = (c₀ / c(x))² − 1**
+Here, `u` is the complex acoustic field, `k₀` is the background wavenumber, `ω` is angular frequency, `f` is frequency, `c₀` is background sound speed, and `λ` is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
 
-The inhomogeneous Helmholtz equation becomes:
+### Incident and scattered fields
 
-> **∇²u + k²[1 + m(x)]u = 0**
+The total field is the sum of the incident and scattered fields:
 
-The total field is the sum of incident and scattered fields:
+```math
+u(\mathbf{x})=u^{\mathrm{inc}}(\mathbf{x})+u^{\mathrm{sc}}(\mathbf{x}).
+```
 
-> **u(x) = u_inc(x) + u_sc(x)**
+For a plane wave travelling in direction `d = (cos α, sin α)`, the incident field is
 
-The two-dimensional outgoing Green's function under the `e^(−iωt)` convention is:
+```math
+u^{\mathrm{inc}}(\mathbf{x};\mathbf{d})=\exp\!\left(ik_0\,\mathbf{x}\cdot\mathbf{d}\right).
+```
 
-> **Φₖ(x, y) = (i / 4) H₀⁽¹⁾(k‖x − y‖)**
+### Penetrable media and contrast
 
-where `H₀⁽¹⁾` is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is:
+For the project's constant-density, variable-sound-speed model, the material is represented by the contrast
 
-> **u(x) = u_inc(x) + k² ∫ᴰ Φₖ(x, y) m(y) u(y) dy**
+```math
+m(\mathbf{x})=\left(\frac{c_0}{c(\mathbf{x})}\right)^2-1.
+```
 
-The integral equation uses the **total internal field** in the scattering interaction, so it includes multiple scattering within the chosen scalar model. In code, the integral is discretised over grid cells and the resulting finite-dimensional system is solved numerically. This is a numerical solution of the discrete system—not an exact solution of the continuous equation.
+With this definition, the inhomogeneous Helmholtz equation is
 
-</details>
+```math
+\left[\Delta+k_0^2\bigl(1+m(\mathbf{x})\bigr)\right]u(\mathbf{x})=0.
+```
 
-<details>
-<summary><strong>Expand: circular obstacles and boundary conditions</strong></summary>
+The two-dimensional outgoing Green's function under the `exp(−iωt)` convention is
 
-For an ideal circular obstacle, the field is represented using a Fourier–Bessel (Mie-series) expansion. Two boundary conditions are considered:
+```math
+\Phi_{k_0}(\mathbf{x},\mathbf{y})=\frac{i}{4}H_0^{(1)}\!\left(k_0\lVert\mathbf{x}-\mathbf{y}\rVert\right),
+```
 
-- **Sound-soft / Dirichlet:** `u = 0` on the obstacle boundary `∂D`.
-- **Sound-hard / Neumann:** `∂u/∂n = 0` on `∂D`.
+where `H₀⁽¹⁾` is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is
 
-The circular solver provides an analytical-series reference for checking scattering fields and far-field calculations. Its modal truncation is a numerical choice and is assessed through a dedicated penetrable-cylinder comparison.
+```math
+\begin{aligned}
+u(\mathbf{x})
+&=u^{\mathrm{inc}}(\mathbf{x})\\
+&\quad+k_0^2\int_D
+\Phi_{k_0}(\mathbf{x},\mathbf{y})m(\mathbf{y})u(\mathbf{y})\,d\mathbf{y}.
+\end{aligned}
+```
 
-</details>
+The integral equation uses the **total internal field** in the scattering interaction, so it accounts for repeated interactions within the chosen scalar model. In code, the integral is discretised over grid cells and the resulting finite-dimensional system is solved numerically. This is a numerical solution of the discrete system—not an exact solution of the continuous equation.
+
+The diagonal self-interaction is treated using a Richmond-style cell integral. A dedicated benchmark compares the equal-area-disk approximation with an 8-fold symmetric square-cell integral; the measured difference is reported in the validation section below.
+
+### Circular reference obstacles
+
+For an ideal circular obstacle of radius `a`, the field is represented with a Fourier–Bessel (Mie-series) expansion. The modal coefficients depend on the boundary condition.
+
+**Sound-soft (Dirichlet) circle**
+
+```math
+ a_n^{\mathrm{soft}}=-i^n\frac{J_n(k_0a)}{H_n^{(1)}(k_0a)}.
+```
+
+**Sound-hard (Neumann) circle**
+
+```math
+ a_n^{\mathrm{hard}}=-i^n\frac{J_n'(k_0a)}{{H_n^{(1)}}'(k_0a)}.
+```
+
+Here, `Jₙ` is the Bessel function of the first kind and `Hₙ⁽¹⁾` is the Hankel function of the first kind. The code checks the corresponding boundary conditions and uses circular solutions as reference cases for scattering and far-field calculations.
+
+### First-order Born approximation
+
+The full Lippmann–Schwinger equation contains the unknown total field inside the integral. Under a weak-scattering approximation, the first-order Born model replaces that internal field by the incident field:
+
+```math
+u(\mathbf{y})\approx u^{\mathrm{inc}}(\mathbf{y}).
+```
+
+The resulting scattered field is linear in the contrast:
+
+```math
+\begin{aligned}
+u^{\mathrm{sc}}(\mathbf{x})
+&\approx k_0^2\int_D
+\Phi_{k_0}(\mathbf{x},\mathbf{y})m(\mathbf{y})
+\,u^{\mathrm{inc}}(\mathbf{y})\,d\mathbf{y}.
+\end{aligned}
+```
+
+This makes the inverse problem easier to formulate, but the approximation can lose accuracy when contrast or multiple-scattering effects become significant.
 
 ## 🧰 Computational methods
 
 | Method | Role in the project | Important qualification |
 |:--|:--|:--|
-| Fourier–Bessel circular solver | Reference scattering solutions for circular obstacles | Series truncation must be checked for the parameter range. |
-| Lippmann–Schwinger solver | Discretised multiple-scattering model for heterogeneous media | Accuracy depends on quadrature, grid resolution and linear solve. |
-| Born approximation | Linear, single-scattering approximation | Most appropriate for weak scattering; can diverge from the full model as multiple scattering grows. |
+| Fourier–Bessel circular solver | Reference scattering for sound-soft and sound-hard circles | Modal truncation is checked over tested parameter ranges; it is not a universal machine-precision guarantee. |
+| Lippmann–Schwinger solver | Discretised multiple-scattering model for heterogeneous media | Accuracy depends on quadrature, grid resolution and linear-solver accuracy. |
+| Born approximation | Linear, single-scattering approximation | Most appropriate for weak scattering; it can diverge from the full model as multiple scattering grows. |
 | Tikhonov regularisation | Stabilises the linear inverse problem | Supports normal-equation and augmented least-squares (`method="lstsq"`) formulations. |
-| Born Iterative Method (BIM) | Updates the internal-field approximation iteratively | Includes an experimental continuation schedule at 0.6, 0.85 and 1.0 times the target frequency; broader validation remains necessary. |
+| Born Iterative Method (BIM) | Iteratively updates the internal-field approximation | Includes an experimental continuation schedule at 0.6, 0.85 and 1.0 times the target frequency; broader validation remains necessary. |
 | Linear Sampling Method (LSM) | Qualitative support/shape indicator | Not a quantitative material-property reconstruction. |
 | IRLS magnitude-weighted baseline | Diagonal, magnitude-dependent reweighting | Not spatial total variation; `solve_irls_tv_proxy()` remains a backward-compatible alias. |
 | Isotropic 2D Total Variation | Spatial-gradient regularisation using Chambolle–Pock | Implemented in `solve_tv_chambolle_pock()` and tested on synthetic cases. |
 
-### Inverse problem and regularisation
+## 🧩 Inverse problem and regularisation
 
-The linearised reconstruction is written schematically as:
+The linearised reconstruction is written as
 
-> **A m ≈ b**
+```math
+A_{\mathbb{R}}\mathbf{m}\approx\mathbf{b}_{\mathbb{R}},
+```
 
-Here, `m` is the discretised real-valued contrast, `A` maps contrast to complex measurements, and `b` contains the measured data. Complex systems are converted to a real-stacked system by stacking their real and imaginary parts.
+where `m` is the discretised real-valued contrast, `A` maps contrast to complex measurements, and `b` contains the measured data. The complex system is converted to a real-valued system by stacking real and imaginary parts:
 
-Tikhonov regularisation solves:
+```math
+\begin{aligned}
+A_{\mathbb{R}}
+&=\begin{bmatrix}
+\operatorname{Re}(A)\\
+\operatorname{Im}(A)
+\end{bmatrix},
+\qquad
+\mathbf{b}_{\mathbb{R}}
+&=\begin{bmatrix}
+\operatorname{Re}(\mathbf{b})\\
+\operatorname{Im}(\mathbf{b})
+\end{bmatrix}.
+\end{aligned}
+```
 
-> **m(α) = arg minₘ (‖Am − b‖₂² + α‖Wm‖₂²)**
+### Tikhonov regularisation
 
-The project includes Morozov discrepancy selection with an explicit feasibility flag, L-curve selection, and two Tikhonov solution routes. The augmented least-squares route avoids explicitly forming normal equations.
+The regularised reconstruction minimises a data-misfit term together with a penalty term:
 
-The genuine isotropic TV solver minimises an objective of the form:
+```math
+\begin{aligned}
+\mathbf{m}_{\alpha}
+&=\underset{\mathbf{m}\in\mathbb{R}^{N}}{\operatorname{arg\,min}}\\
+&\quad\left\lVert A_{\mathbb{R}}\mathbf{m}-\mathbf{b}_{\mathbb{R}}\right\rVert_2^2
++\alpha\left\lVert W\mathbf{m}\right\rVert_2^2.
+\end{aligned}
+```
 
-> **minₘ ½‖Am − b‖₂² + λ_tv‖∇m‖₂,₁**
+Here, `W` defines the regularisation operator and `α` controls the trade-off between data fit and stability. The corresponding normal equations are
 
-Here, `‖∇m‖₂,₁` penalises spatial gradients. The Chambolle–Pock implementation uses power-iteration scaling for its step sizes on the real-stacked operator. This is distinct from the magnitude-weighted IRLS baseline.
+```math
+\left(A_{\mathbb{R}}^{T}A_{\mathbb{R}}+\alpha W^{T}W\right)\mathbf{m}_{\alpha}
+=A_{\mathbb{R}}^{T}\mathbf{b}_{\mathbb{R}}.
+```
+
+For the identity penalty `W = I`, an SVD of the real-stacked forward operator gives the familiar filter factors
+
+```math
+f_j(\alpha)=\frac{\sigma_j}{\sigma_j^2+\alpha}.
+```
+
+The project supports both a normal-equation route and an augmented least-squares route. The latter solves the stacked system without explicitly forming the normal equations:
+
+```math
+\begin{bmatrix}
+A_{\mathbb{R}}\\
+\sqrt{\alpha}W
+\end{bmatrix}
+\mathbf{m}
+\approx
+\begin{bmatrix}
+\mathbf{b}_{\mathbb{R}}\\
+\mathbf{0}
+\end{bmatrix}.
+```
+
+This can be numerically preferable for ill-conditioned problems.
+
+### Choosing the regularisation parameter
+
+The Morozov discrepancy principle selects a parameter whose residual is consistent with the estimated noise level:
+
+```math
+\left\lVert A_{\mathbb{R}}\mathbf{m}_{\alpha}-\mathbf{b}_{\mathbb{R}}\right\rVert_2\approx\tau\delta,
+```
+
+where `δ` is the estimated noise norm and `τ` is a safety factor. The implementation records whether the target is feasible within the tested residual bracket. L-curve selection is also implemented using the log-residual/log-solution-norm curve and an interior curvature estimate.
+
+### Spatial total variation
+
+For piecewise-smooth or piecewise-constant 2D contrast fields, the Chambolle–Pock solver minimises an isotropic TV objective:
+
+```math
+\begin{aligned}
+\underset{\mathbf{m}}{\operatorname{minimize}}\quad
+&\frac{1}{2}\left\lVert A_{\mathbb{R}}\mathbf{m}-\mathbf{b}_{\mathbb{R}}\right\rVert_2^2\\
+&+\lambda_{\mathrm{TV}}\left\lVert\nabla\mathbf{m}\right\rVert_{2,1}.
+\end{aligned}
+```
+
+The discrete isotropic gradient penalty sums the Euclidean magnitude of the horizontal and vertical finite differences at each pixel. The implementation uses power-iteration scaling for the primal/dual step sizes. This is a genuine spatial-gradient TV method and is distinct from the magnitude-weighted IRLS baseline.
+
+### Linear Sampling Method
+
+The Linear Sampling Method is used for qualitative shape detection. For each sampling point `z`, it solves a regularised far-field equation of the form
+
+```math
+F g_{\mathbf{z}}\approx\Phi_{\infty}(\cdot,\mathbf{z}),
+```
+
+and evaluates the indicator
+
+```math
+I(\mathbf{z})=\frac{1}{\lVert g_{\mathbf{z}}\rVert_2}.
+```
+
+The indicator helps identify candidate points in the scatterer's support. It is a shape indicator, not a quantitative estimate of sound speed, density or other material parameters.
 
 ## 📊 Numerical validation
 
-The repository now includes targeted checks against analytical solutions, symmetry properties, refined quadrature and controlled inverse problems.
+The repository includes targeted checks against analytical solutions, symmetry properties, refined quadrature and controlled inverse problems.
 
 | Audit | Recorded result | What it supports |
 |:--|:--|:--|
 | Penetrable-cylinder reference | Relative far-field error **0.0017–0.0095** across tested grids (`n_points` 31–61) | Agreement of `tissue_far_field()` with an independent Fourier–Bessel series for the tested circular case. |
 | Richmond self-cell comparison | **0.41%–1.44%** relative difference for `kh ∈ [0.3, 2.4]` at `k = 6` | Comparison of the equal-area-disk diagonal correction with an 8-fold symmetric square-cell integral. |
 | Reciprocity audit | Approximately **2.9 × 10⁻¹⁶ to 5.4 × 10⁻¹⁶** | Reciprocity residuals for the tested symmetric penetrable-disk configurations. |
-| Born vs. Lippmann–Schwinger | Relative difference approximately **0.188** at `k = 3`, `a = 0.5`, `m = 0.2` | A concrete example of the difference between a first-order model and multiple-scattering simulation. |
+| Born vs. Lippmann–Schwinger | Relative difference approximately **0.188** at `k = 3`, `a = 0.5`, `m = 0.2` | A concrete example of the difference between a first-order model and a multiple-scattering simulation. |
 | Multi-frequency TV benchmark | TV: relative L² error **0.394**, support IoU **0.84**; the tested Morozov Tikhonov choice was infeasible and had relative error **11.48** | A controlled synthetic benchmark where feasibility tracking exposed a poor Tikhonov result. |
 | Aperture comparison | Full 360°: **0.394 / 0.84**; limited 180°: **0.408 / 0.75** (relative L² error / IoU) | Behaviour for one tested full- versus limited-aperture configuration. |
 
-<sub>These are configuration-specific numerical results, not universal accuracy guarantees. The reports contain the experiment settings and additional metrics.</sub>
+<sub>These are configuration-specific numerical results, not universal accuracy guarantees. The corresponding reports contain experiment settings and additional metrics.</sub>
 
 ### Additional forward sensitivity checks
 
 - **Variable-density sensitivity proxy:** at `k = 3`, a smooth perturbation changed the scattered field by **20.9%**; a sharp core contrast change from 0.20 to 0.50 for `R ≤ 0.22` changed it by **52.7%**. This is a sensitivity study, not a full variable-density Lippmann–Schwinger implementation.
-- **Complex-wavenumber attenuation check:** for the tested setup, the scattered-field norm changed from **0.2502** at `k = 3 + 0i` to **0.1587** at `k = 3 + 0.15i`, consistent with the selected causal attenuation convention. This is not yet a complete frequency-dependent tissue-absorption model.
+- **Complex-wavenumber attenuation check:** for the tested setup, the scattered-field norm changed from **0.2502** at `k = 3 + 0i` to **0.1587** at `k = 3 + 0.15i`, consistent with the selected causal attenuation convention. This is not a complete frequency-dependent tissue-absorption model.
 - **Grid refinement audit:** records refinement behaviour and staircase-discretisation variation alongside reciprocity and Born-versus-Lippmann–Schwinger comparisons.
 
 ### Benchmark reports
 
-The reproducible runners write machine-readable results under `reports/ugp/`, including:
+The benchmark runners write machine-readable results under `reports/ugp/`, including:
 
 - `penetrable_circle_exact_check.json`
 - `richmond_vs_square.json`
@@ -226,7 +375,7 @@ The legacy multi-noise ablation uses a controlled Fredholm-like matrix operator.
 
 The tests cover the mathematical contract, wave fields, circular scattering, tissue convergence and reciprocity audits, independent penetrable-cylinder comparison, inverse solvers, regularisation feasibility, angular reciprocity mapping, TV optimisation and sensitivity checks.
 
-A recorded targeted validation run passed **19 tests across 13 test files**. This is a targeted test result, not a claim that every physical regime has been validated.
+A recorded targeted validation run passed **19 tests across 13 test files**. This is a targeted regression result, not a claim that every physical regime has been validated.
 
 Run the available test suite from the repository root. The full physics and tissue checks can take longer than the targeted run:
 
@@ -321,9 +470,9 @@ wave-imaging/
 
 ## ⚖️ Scope and current limitations
 
-- **Two-dimensional scalar model:** no volumetric 3D reconstruction, elastic waves or full vector-acoustic physics.
+- **Two-dimensional scalar model:** no volumetric 3D reconstruction, elastic shear waves or full vector-acoustic physics.
 - **Synthetic data:** phantoms and measurements are generated computationally; they are not calibrated patient data or measured organ scans.
-- **Constant-density core model:** the full variable-density operator involving `∇(ρ⁻¹) · ∇p` remains future work. The current density-related experiment is a sensitivity check.
+- **Constant-density core model:** the full variable-density operator involving density-gradient terms remains future work. The current density-related experiment is a sensitivity check, not a full variable-density solver.
 - **Simplified attenuation:** the complex-wavenumber check demonstrates a selected decay convention, not a complete frequency-dependent absorption law.
 - **Idealised acquisition:** finite transducer elements, pulse bandwidth, directivity, probe response, coupling, calibration and full beamforming are not comprehensively modelled.
 - **Discretisation and scale:** the Lippmann–Schwinger system is discretised; dense matrices constrain practical grid size and runtime.
