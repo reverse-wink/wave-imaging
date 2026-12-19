@@ -192,7 +192,7 @@ where $m$ is the discretised real-valued contrast, $A$ maps contrast to complex 
 Tikhonov regularisation solves
 
 $$
-m_\alpha=\underset{m}{\operatorname{argmin}}\left\{\lVert Am-b\rVert_2^2+\alpha\lVert Wm\rVert_2^2\right\}.
+m_\alpha=\underset{m}{\operatorname{argmin}}\left(\lVert Am-b\rVert_2^2+\alpha\lVert Wm\rVert_2^2\right).
 $$
 
 The project includes Morozov discrepancy selection with an explicit feasibility flag, L-curve selection, and two Tikhonov solution routes. The augmented least-squares route avoids explicitly forming normal equations.
