@@ -102,54 +102,39 @@ flowchart TD
 
 ## 🧠 How the physics is modelled
 
-The implementation uses the time-harmonic convention
+The implementation uses the time-harmonic convention:
 
-<p align="center">
-  <img src="docs/assets/equations/time-harmonic.svg" alt="Time-harmonic pressure convention: p of x and t equals the real part of u of x times e to the minus i omega t." width="560">
-</p>
+> **p(x, t) = Re[u(x) · e^(−iωt)]**
 
 In a homogeneous source-free region, the complex field satisfies the Helmholtz equation:
 
-<p align="center">
-  <img src="docs/assets/equations/helmholtz.svg" alt="Helmholtz equation and wavenumber, k equals omega over c zero equals two pi f over c zero equals two pi over lambda." width="760">
-</p>
+> **∇²u + k²u = 0**  
+> **k = ω / c₀ = 2πf / c₀ = 2π / λ**
 
-Here, `u` is the complex acoustic field, `k` is the background wavenumber, `f` is frequency, c₀ is background sound speed, and λ is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
-
-The displayed equations are included as local SVG assets in `docs/assets/equations/`, so they remain readable in GitHub and Markdown viewers that do not render LaTeX math.
+Here, `u` is the complex acoustic field, `k` is the background wavenumber, `f` is frequency, `c₀` is background sound speed, and `λ` is wavelength. The sign convention, units and model assumptions are recorded in [`docs/math_contract_2d.md`](docs/math_contract_2d.md).
 
 <details>
 <summary><strong>Expand: contrast and the Lippmann–Schwinger model</strong></summary>
 
-For the project's constant-density, variable-sound-speed model, the contrast is
+For the project's constant-density, variable-sound-speed model, the contrast is:
 
-<p align="center">
-  <img src="docs/assets/equations/contrast.svg" alt="Acoustic contrast m of x equals c zero over c of x squared minus one." width="490">
-</p>
+> **m(x) = (c₀ / c(x))² − 1**
 
-The inhomogeneous Helmholtz equation becomes
+The inhomogeneous Helmholtz equation becomes:
 
-<p align="center">
-  <img src="docs/assets/equations/inhomogeneous-helmholtz.svg" alt="Inhomogeneous Helmholtz equation." width="680">
-</p>
+> **∇²u + k²[1 + m(x)]u = 0**
 
 The total field is the sum of incident and scattered fields:
 
-<p align="center">
-  <img src="docs/assets/equations/total-field.svg" alt="Total field equals incident field plus scattered field." width="610">
-</p>
+> **u(x) = u_inc(x) + u_sc(x)**
 
-The two-dimensional outgoing Green's function under the `e^(−iωt)` convention is
+The two-dimensional outgoing Green's function under the `e^(−iωt)` convention is:
 
-<p align="center">
-  <img src="docs/assets/equations/green-function.svg" alt="Two-dimensional outgoing Helmholtz Green function." width="720">
-</p>
+> **Φₖ(x, y) = (i / 4) H₀⁽¹⁾(k‖x − y‖)**
 
-where H₀⁽¹⁾ is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is
+where `H₀⁽¹⁾` is the order-zero Hankel function of the first kind. The Lippmann–Schwinger equation is:
 
-<p align="center">
-  <img src="docs/assets/equations/lippmann-schwinger.svg" alt="Lippmann Schwinger volume integral equation." width="880">
-</p>
+> **u(x) = u_inc(x) + k² ∫ᴰ Φₖ(x, y) m(y) u(y) dy**
 
 The integral equation uses the **total internal field** in the scattering interaction, so it includes multiple scattering within the chosen scalar model. In code, the integral is discretised over grid cells and the resulting finite-dimensional system is solved numerically. This is a numerical solution of the discrete system—not an exact solution of the continuous equation.
 
@@ -182,29 +167,23 @@ The circular solver provides an analytical-series reference for checking scatter
 
 ### Inverse problem and regularisation
 
-The linearised reconstruction is written schematically as
+The linearised reconstruction is written schematically as:
 
-<p align="center">
-  <img src="docs/assets/equations/linear-system.svg" alt="Linearised inverse problem A m approximately equals b." width="250">
-</p>
+> **A m ≈ b**
 
-where `m` is the discretised real-valued contrast, `A` maps contrast to complex measurements, and `b` contains the measured data. Complex systems are converted to a real-stacked system by stacking their real and imaginary parts.
+Here, `m` is the discretised real-valued contrast, `A` maps contrast to complex measurements, and `b` contains the measured data. Complex systems are converted to a real-stacked system by stacking their real and imaginary parts.
 
-Tikhonov regularisation solves
+Tikhonov regularisation solves:
 
-<p align="center">
-  <img src="docs/assets/equations/tikhonov.svg" alt="Tikhonov regularised least-squares minimisation." width="710">
-</p>
+> **m(α) = arg minₘ (‖Am − b‖₂² + α‖Wm‖₂²)**
 
 The project includes Morozov discrepancy selection with an explicit feasibility flag, L-curve selection, and two Tikhonov solution routes. The augmented least-squares route avoids explicitly forming normal equations.
 
-The genuine isotropic TV solver minimises an objective of the form
+The genuine isotropic TV solver minimises an objective of the form:
 
-<p align="center">
-  <img src="docs/assets/equations/tv-objective.svg" alt="Isotropic two-dimensional total variation objective." width="630">
-</p>
+> **minₘ ½‖Am − b‖₂² + λ_tv‖∇m‖₂,₁**
 
-where `‖∇m‖₂,₁` penalises spatial gradients. The Chambolle–Pock implementation uses power-iteration scaling for its step sizes on the real-stacked operator. This is distinct from the magnitude-weighted IRLS baseline.
+Here, `‖∇m‖₂,₁` penalises spatial gradients. The Chambolle–Pock implementation uses power-iteration scaling for its step sizes on the real-stacked operator. This is distinct from the magnitude-weighted IRLS baseline.
 
 ## 📊 Numerical validation
 
@@ -314,8 +293,7 @@ For headless environments, set Matplotlib's backend to `Agg` before importing `p
 wave-imaging/
 ├── docs/
 │   ├── math_contract_2d.md
-│   └── assets/
-│       └── equations/   # locally rendered SVG equations for README display
+│   └── assets/          # experiment figures and animations
 ├── src/wave_imaging/
 │   ├── grid.py
 │   ├── waves.py
