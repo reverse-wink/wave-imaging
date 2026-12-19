@@ -1,0 +1,27 @@
+{
+  "grid_shape": [
+    13,
+    13
+  ],
+  "wavenumbers": [
+    2.0,
+    3.0
+  ],
+  "noise_frac": 0.02,
+  "morozov_alpha": 1.3338034292905907e-08,
+  "morozov_feasible": false,
+  "tikhonov_lstsq": {
+    "rel_l2": 11.475301032892002,
+    "iou": 0.06666666666666667,
+    "peak_amp_err": 10.370667079139034,
+    "misfit": 0.019299750177154133
+  },
+  "tv_chambolle_pock": {
+    "rel_l2": 0.3943382965227419,
+    "iou": 0.84,
+    "peak_amp_err": 0.2381900758814745,
+    "misfit": 0.09649889561264145,
+    "obj_start": 0.17252752431165652,
+    "obj_end": 0.00695063616731615
+  }
+}

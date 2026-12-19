@@ -1,0 +1,38 @@
+{
+  "k": 3.0,
+  "radius": 0.5,
+  "contrast": 0.2,
+  "soft_circle_far_field_norm": 3.7344636672134612,
+  "refinement_rows": [
+    {
+      "n_points": 31,
+      "h": 0.08000000000000007,
+      "kh": 0.2400000000000002,
+      "active_cells": 121,
+      "solve_time_s": 0.09325049998005852,
+      "born_vs_ls_rel_l2": 0.18677265701935766,
+      "far_field_norm": 0.5616480897273245,
+      "reciprocity_rel": 4.4265662443371605e-16
+    },
+    {
+      "n_points": 41,
+      "h": 0.06000000000000005,
+      "kh": 0.18000000000000016,
+      "active_cells": 221,
+      "solve_time_s": 0.10099070001160726,
+      "born_vs_ls_rel_l2": 0.18866694863258476,
+      "far_field_norm": 0.5717925249218534,
+      "reciprocity_rel": 2.8950312484085313e-16
+    },
+    {
+      "n_points": 51,
+      "h": 0.04800000000000004,
+      "kh": 0.14400000000000013,
+      "active_cells": 341,
+      "solve_time_s": 0.1356377000338398,
+      "born_vs_ls_rel_l2": 0.18767792708151446,
+      "far_field_norm": 0.5674029612202971,
+      "reciprocity_rel": 5.445792502090925e-16
+    }
+  ]
+}
