@@ -1,0 +1,6 @@
+{
+  "k": 3.0,
+  "smooth_perturbation_rel_diff": 0.20944745194708736,
+  "sharp_core_jump_rel_diff": 0.5266858066212168,
+  "note": "Proxy sensitivity check; full grad(1/rho) variable-density LS operator is still pending."
+}
